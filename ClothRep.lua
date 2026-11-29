@@ -2,7 +2,7 @@
 -- above yours with their faction, and what that Runecloth costs on the AH.
 -- WoW Forever values (checked on Wowhead's Forever pages): the repeatable Additional Runecloth
 -- takes 20 Runecloth for 50 rep. The one-time Wool/Silk/Mageweave/Runecloth donations
--- (150 rep each) aren't counted. Humans get 10% more rep.
+-- (150 rep each) aren't counted. Rep bonuses: ns.RepMultiplier (Diplomat, rep buffs).
 local ADDON, ns = ...
 
 local RUNECLOTH = 14047
@@ -60,7 +60,7 @@ ns.AddModule({
   label = "Cloth quartermasters",
   tip = "Hover a city's cloth quartermaster: how much Runecloth you need to reach each standing "
     .. "above yours with their faction, and what it costs on the auction house. Uses the "
-    .. "repeatable Additional Runecloth (20 for 50 rep, +10% for Humans).",
+    .. "repeatable Additional Runecloth (20 for 50 rep). Diplomat in the Legacy Tree (+2% a rank) and rep buffs count.",
   OnUnit = function(tooltip, npcID, db)
     if db.standings == false then return false end
     local factionID = QUARTERMASTERS[npcID]
@@ -68,8 +68,8 @@ ns.AddModule({
     local name, rep = Rep(factionID)
     if not (name and rep) then return false end
 
-    local perTurnin = REP_PER_TURNIN
-    if select(2, UnitRace("player")) == "Human" then perTurnin = REP_PER_TURNIN * 1.1 end
+    local mult, bonus = ns.RepMultiplier()
+    local perTurnin = REP_PER_TURNIN * mult
     local price = ns.Price(RUNECLOTH)
 
     local rows = {}
@@ -96,6 +96,7 @@ ns.AddModule({
       if r.cost and r.cost >= 10000 then gold = math.max(gold, #tostring(math.floor(r.cost / 10000))) end
     end
     ns.MoneyHeader(tooltip, name .. " reputation", { "cost" }, { gold }, 1, 0.82, 0)
+    ns.RepBonusLine(tooltip, mult, bonus)
     for _, r in ipairs(rows) do
       if r.cost then
         ns.MoneyLine(tooltip, r.text, { r.cost }, { gold }, 1, 1, 1, 1, 1, 1)

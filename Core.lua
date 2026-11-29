@@ -65,6 +65,91 @@ function ns.Money(copper)
   return sign .. text
 end
 
+----------------------------------------------------------------------------------------------
+-- Reputation bonus, for every rep module. In Forever the old Human racial is Diplomat in the
+-- Legacy Tree: +2% rep a rank, any race (spell 1225485, the same read Questie does). Outside
+-- Forever (no Legacy Tree) Humans keep their 10%. Buffs that add 10%: WHEE! (Darkmoon Faire),
+-- Unburdened and Grim Visage (Hallow's End). Auras can be secret in combat or instances, so
+-- buffs are only read outside them.
+local DIPLOMAT_SPELL, LEGACY_SYSTEM = 1225485, 45
+local REP_BUFFS = { [46668] = "WHEE!", [95987] = "Unburdened", [24705] = "Grim Visage" }
+
+local diplomat -- cached ranks; nil = read again
+local function DiplomatRanks()
+  if diplomat ~= nil then return diplomat end
+  local T = C_Traits
+  local ranks
+  if T and T.GetConfigIDBySystemID then
+    local ok, configID = pcall(T.GetConfigIDBySystemID, LEGACY_SYSTEM)
+    local info = ok and configID and T.GetConfigInfo(configID)
+    if info and info.treeIDs then
+      ranks = 0
+      for _, treeID in ipairs(info.treeIDs) do
+        for _, nodeID in ipairs(T.GetTreeNodes(treeID) or {}) do
+          local node = T.GetNodeInfo(configID, nodeID)
+          for _, entryID in ipairs(node and node.entryIDs or {}) do
+            local entry = T.GetEntryInfo(configID, entryID)
+            local def = entry and entry.definitionID and T.GetDefinitionInfo(entry.definitionID)
+            if def and def.spellID == DIPLOMAT_SPELL then
+              diplomat = node.currentRank or node.ranksPurchased or 0
+              return diplomat
+            end
+          end
+        end
+      end
+    end
+  end
+  diplomat = ranks or false -- false: no Legacy Tree here
+  return diplomat
+end
+
+local traits = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED",
+  "TRAIT_TREE_CHANGED" }) do
+  pcall(traits.RegisterEvent, traits, e)
+end
+traits:SetScript("OnEvent", function() diplomat = nil end)
+
+local function HasBuff(spellID)
+  if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
+    local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, spellID)
+    return ok and aura ~= nil
+  end
+  return false
+end
+
+-- Multiplier on rep rewards (1.06 = +6%), and a short list of where it comes from
+function ns.RepMultiplier()
+  local mult, parts = 1, {}
+  local ok, ranks = pcall(DiplomatRanks)
+  if ok and ranks then
+    if ranks > 0 then
+      mult = mult + ranks * 0.02
+      parts[#parts + 1] = "Diplomat " .. ranks
+    end
+  elseif select(2, UnitRace("player")) == "Human" then
+    mult = mult + 0.1
+    parts[#parts + 1] = "Human"
+  end
+  if not (InCombatLockdown() or IsInInstance()) then
+    for id, label in pairs(REP_BUFFS) do
+      if HasBuff(id) then
+        mult = mult + 0.1
+        parts[#parts + 1] = label
+      end
+    end
+  end
+  return mult, parts
+end
+
+-- Grey "+6% rep (Diplomat 3)" line under a rep header, or nothing at no bonus
+function ns.RepBonusLine(tooltip, mult, parts)
+  if mult and mult > 1.0001 then
+    tooltip:AddLine(string.format("|cff808080+%d%% rep (%s)|r", math.floor((mult - 1) * 100 + 0.5),
+      table.concat(parts, ", ")))
+  end
+end
+
 function ns.ItemName(id)
   local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
     or (GetItemInfo and GetItemInfo(id))

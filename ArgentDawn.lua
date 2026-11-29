@@ -6,7 +6,7 @@
 --   Corruptor's Scourgestones (5508): 1 Corruptor's Scourgestone
 -- Minion's and Invader's stop giving rep at Honored (as in the original game; Wowhead's Forever
 -- pages don't list a cap); Corruptor's goes to Exalted. Scourgestones are soulbound, so this
--- counts stones, not gold. Humans get 10% more rep.
+-- counts stones, not gold. Rep bonuses: ns.RepMultiplier (Diplomat, rep buffs).
 local ADDON, ns = ...
 
 local DUKE = 11039
@@ -65,7 +65,7 @@ local MODULE = {
   label = "Argent Dawn scourgestones",
   tip = "Hover Duke Nicholas Zverenhoff at Light's Hope Chapel: how many scourgestones it takes "
     .. "to reach each Argent Dawn standing above yours, and how far the ones in your bags get you. "
-    .. "20 Minion's, 10 Invader's or 1 Corruptor's per turn-in, 25 rep each (+10% for Humans). "
+    .. "20 Minion's, 10 Invader's or 1 Corruptor's per turn-in, 25 rep each; Diplomat in the Legacy Tree (+2% a rank) and rep buffs count. "
     .. "Minion's and Invader's stop giving rep at Honored.",
   options = {
     { key = "standings", label = "Scourgestones to each standing", default = true },
@@ -78,8 +78,8 @@ local MODULE = {
     local name, rep = Rep()
     if not (name and rep) then return false end
 
-    local per = REP_PER_TURNIN
-    if select(2, UnitRace("player")) == "Human" then per = per * 1.1 end
+    local mult, bonus = ns.RepMultiplier()
+    local per = REP_PER_TURNIN * mult
 
     tooltip:AddLine(" ")
     if rep >= STANDINGS[#STANDINGS][2] then
@@ -88,6 +88,7 @@ local MODULE = {
     end
 
     tooltip:AddLine(name .. " reputation", 1, 0.82, 0)
+    ns.RepBonusLine(tooltip, mult, bonus)
     local divider = false
     for _, s in ipairs(STANDINGS) do
       if s[2] > rep then

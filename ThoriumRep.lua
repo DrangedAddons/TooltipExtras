@@ -5,7 +5,7 @@
 --     4 Kingsblood (7736), 4 Iron Bar (8241) or 10 Heavy Leather (8242)
 --   Friendly and up: Gaining Acceptance (7737), 4 Dark Iron Residue
 -- Where Dark Iron Residue stops giving rep isn't listed for Forever; this counts it to Exalted.
--- Humans get 10% more rep.
+-- Rep bonuses: ns.RepMultiplier (Diplomat, rep buffs).
 local ADDON, ns = ...
 
 local BURNINATE = 14624
@@ -75,15 +75,15 @@ ns.AddModule({
   tip = "Hover Master Smith Burninate in Searing Gorge: what it takes to reach each Thorium "
     .. "Brotherhood standing above yours, and what it costs on the auction house. To Friendly: "
     .. "the three Restoring Fiery Flux Supplies hand-ins, cheapest in green. From Friendly: "
-    .. "Gaining Acceptance, 4 Dark Iron Residue each. 25 rep a hand-in, +10% for Humans.",
+    .. "Gaining Acceptance, 4 Dark Iron Residue each. 25 rep a hand-in; Diplomat in the Legacy Tree (+2% a rank) and rep buffs count.",
   options = { { key = "standings", label = "Hand-ins to each standing", default = true } },
   OnUnit = function(tooltip, npcID, db)
     if npcID ~= BURNINATE or db.standings == false then return false end
     local name, rep = Rep()
     if not (name and rep) then return false end
 
-    local per = REP_PER_TURNIN
-    if select(2, UnitRace("player")) == "Human" then per = per * 1.1 end
+    local mult, bonus = ns.RepMultiplier()
+    local per = REP_PER_TURNIN * mult
 
     tooltip:AddLine(" ")
     if rep >= STANDINGS[#STANDINGS][2] then
@@ -143,6 +143,7 @@ ns.AddModule({
       if l.cost and l.cost >= 10000 then gold = math.max(gold, #tostring(math.floor(l.cost / 10000))) end
     end
     ns.MoneyHeader(tooltip, name .. " reputation", { "cost" }, { gold }, 1, 0.82, 0)
+    ns.RepBonusLine(tooltip, mult, bonus)
     for _, l in ipairs(lines) do
       if l.divider then
         ns.Divider(tooltip, 8)
