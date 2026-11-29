@@ -108,6 +108,44 @@ local function Project(at, per)
   return r
 end
 
+-- A table: each stone (Corruptor's, Invader's, Minion's), how many you have, then for every
+-- standing above yours how many more of that stone it takes once all your stones are in
+-- ("done" when they already reach it). The numbers sit in aligned columns.
+local function StoneTable(tooltip, rep, proj, per)
+  local cols, heads = {}, { "Have" }
+  for _, s in ipairs(STANDINGS) do
+    if s[2] > rep then
+      cols[#cols + 1] = s
+      heads[#heads + 1] = s[1]
+    end
+  end
+  local rows = {}
+  for _, st in ipairs(STONES_DESC) do
+    local texts, colors = { Commas((Owned(st.id))) }, { { 1, 1, 1 } }
+    for _, s in ipairs(cols) do
+      if proj >= s[2] then
+        texts[#texts + 1], colors[#colors + 1] = "done", { 0.2, 1, 0.2 }
+      else
+        texts[#texts + 1] = Commas(HandInsFor(st, proj, s[2], per) * st.count)
+        colors[#colors + 1] = { 1, 1, 1 }
+      end
+    end
+    rows[#rows + 1] = { st.short, texts, colors }
+  end
+  -- column widths from every value in them, so the numbers line up
+  local samples = {}
+  for c = 1, #heads do
+    samples[c] = { heads[c] }
+    for _, r in ipairs(rows) do samples[c][#samples[c] + 1] = r[2][c] end
+  end
+  local grey = {}
+  for c = 1, #heads do grey[c] = { 0.6, 0.6, 0.6 } end
+  ns.TextLine(tooltip, " ", heads, samples, 1, 1, 1, grey)
+  for _, r in ipairs(rows) do
+    ns.TextLine(tooltip, r[1], r[2], samples, 1, 1, 1, r[3])
+  end
+end
+
 local MODULE = {
   key = "argentdawn",
   category = "reputation",
@@ -140,20 +178,7 @@ local MODULE = {
     if tokens > 0 then
       tooltip:AddLine(GREY .. Commas(tokens) .. " unused Valor Tokens: " .. Commas(math.floor(tokens * per)) .. " rep|r")
     end
-    for _, s in ipairs(STANDINGS) do
-      if s[2] > at then
-        local same = s[2] <= HONORED -- every stone gives the same up to Honored
-        if same then
-          tooltip:AddLine("To " .. s[1] .. ": " .. HandIns(HandInsFor(STONES[3], at, s[2], per)), 1, 1, 1)
-        else
-          tooltip:AddLine("To " .. s[1] .. ":", 1, 1, 1)
-        end
-        for _, st in ipairs(STONES) do
-          local need = HandInsFor(st, at, s[2], per) * st.count
-          tooltip:AddLine("    " .. st.short .. " " .. Commas((Owned(st.id))) .. " / " .. Commas(need), 1, 1, 1)
-        end
-      end
-    end
+    StoneTable(tooltip, rep, Project(at, per), per)
     if at < STANDINGS[#STANDINGS][2] and STANDINGS[#STANDINGS][2] > HONORED then
       tooltip:AddLine(GREY .. "Minion's and Invader's: from Honored, only the token gives rep|r")
     end
@@ -180,21 +205,7 @@ MODULE.OnItem = function(tooltip, id, db)
   local proj = Project(WithTokens(rep, per), per)
   if not ns.RepHeader(tooltip, name, rep, proj) then return true end
 
-  -- what's left after all your stones, toward the first standing they don't reach
-  local goal
-  for _, s in ipairs(STANDINGS) do
-    if s[2] > proj then goal = s break end
-  end
-  for _, st in ipairs(STONES_DESC) do
-    local have = (Owned(st.id))
-    local right
-    if goal then
-      right = GREY .. "+" .. Commas(HandInsFor(st, proj, goal[2], per) * st.count) .. " for " .. goal[1] .. "|r"
-    else
-      right = "|cff33ff33enough for Exalted|r"
-    end
-    tooltip:AddDoubleLine(st.short .. " " .. Commas(have), right, 1, 1, 1, 1, 1, 1)
-  end
+  StoneTable(tooltip, rep, proj, per)
   return true
 end
 

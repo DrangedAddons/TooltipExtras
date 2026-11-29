@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.48.1
+- Argent Dawn scourgestones: the stones under the rep bar are a table with lined-up columns, on the stones and on the Duke. **Have**, then one column per standing above yours (Revered, Exalted...) with how many more of that stone it takes once all your stones are in. A standing your stones already reach says "done". The more stones you get, the lower each column.
+
 ## 0.48.0
 - Reputation tooltips all use the rep bar: the faction name, then a bar for your standing filled to where you are, and paler to where what you're carrying (bags and bank) gets you.
   - Duke Nicholas Zverenhoff: your scourgestones and unused Valor Tokens.
