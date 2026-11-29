@@ -192,11 +192,31 @@ local function OnUnit(tooltip, data)
   if ok and id then RunModules(tooltip, "OnUnit", id) end
 end
 
+-- The minimap button's saved table (LibDBIcon keeps its place and whether it's hidden there).
+-- Account-wide: it's a display preference.
+function ns.MinimapDB()
+  TooltipExtrasDB = TooltipExtrasDB or {}
+  local m = TooltipExtrasDB.minimap
+  if type(m) ~= "table" then
+    m = { hide = false }
+    TooltipExtrasDB.minimap = m
+  end
+  return m
+end
+
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function()
   for _, m in ipairs(ns.modules) do ModuleDB(m) end
   ns.GeneralDB()
+  -- a minimap button that opens the settings; minimap collectors (Launchpad) list the addon by it
+  if ns.UI and ns.UI.Launcher then
+    ns.UI.Launcher({
+      icon = "Interface\\AddOns\\TooltipExtras\\icon",
+      db = ns.MinimapDB(),
+      onLeft = function() if ns.OpenOptions then ns.OpenOptions() end end,
+    })
+  end
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItem)
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnit)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.0
+- **Minimap button.** Click it to open the settings; drag it to move it. Launchpad and other minimap collectors now list TooltipExtras, since they find addons by their minimap button.
+- **Show minimap button** tick box at the top of the settings, on by default.
+- New files (the button's libraries): restart the game client once (a /reload won't load them).
+
 ## 0.40.2
 - Argent Dawn scourgestones: the bind prompt still showed. Now also confirms the Need/Greed roll prompt for scourgestones in a group, closes the popup again a moment later in case it opens after the confirm, and matches the stone by name when the loot link isn't ready. `/tte debug` prints which prompt fired.
 

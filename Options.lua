@@ -133,6 +133,15 @@ local function Build()
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
   sub:SetText("Profit lines on item tooltips, with prices from Auctionator. Hover a box for what it adds; + shows its parts.")
 
+  -- beside the title: the minimap button (on by default)
+  local mini = Check("Show minimap button",
+    "A button on the minimap that opens these settings. Launchpad and other minimap collectors list TooltipExtras by it.",
+    function() return not ns.MinimapDB().hide end,
+    function(v)
+      if ns.UI and ns.UI.SetLauncherShown then ns.UI.SetLauncherShown(ns.MinimapDB(), v) else ns.MinimapDB().hide = not v end
+    end)
+  mini:SetPoint("TOPLEFT", COLUMN_X[2], -12)
+
   local prices = Heading("Prices")
   prices:SetPoint("TOPLEFT", 16, -72)
   local cut = Check("Take off the 5% auction house cut",
