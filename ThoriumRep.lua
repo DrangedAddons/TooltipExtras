@@ -82,7 +82,7 @@ ns.AddModule({
     local name, rep = Rep()
     if not (name and rep) then return false end
 
-    local mult, bonus = ns.RepMultiplier()
+    local mult = ns.RepMultiplier()
     local per = REP_PER_TURNIN * mult
 
     tooltip:AddLine(" ")
@@ -143,7 +143,6 @@ ns.AddModule({
       if l.cost and l.cost >= 10000 then gold = math.max(gold, #tostring(math.floor(l.cost / 10000))) end
     end
     ns.MoneyHeader(tooltip, name .. " reputation", { "cost" }, { gold }, 1, 0.82, 0)
-    ns.RepBonusLine(tooltip, mult, bonus)
     for _, l in ipairs(lines) do
       if l.divider then
         ns.Divider(tooltip, 8)

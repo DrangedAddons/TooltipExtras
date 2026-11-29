@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.45.1
+- Reputation tooltips: the grey "+6% rep (Diplomat 3)" line is gone. Diplomat and rep buffs still count in the numbers.
+
 ## 0.45.0
 - Argent Dawn scourgestones: hovering a Minion's, Invader's or Corruptor's Scourgestone shows your Argent Dawn standing and how far into it you are, how many of that stone it takes to reach the next standing, and how far the ones you have get you ("140: 7 turn-ins, 175 rep, 4,660 to go"). Minion's and Invader's say they give no rep from Honored on. Diplomat and rep buffs count. Its own tick box, on by default.
 

@@ -68,7 +68,7 @@ ns.AddModule({
     local name, rep = Rep(factionID)
     if not (name and rep) then return false end
 
-    local mult, bonus = ns.RepMultiplier()
+    local mult = ns.RepMultiplier()
     local perTurnin = REP_PER_TURNIN * mult
     local price = ns.Price(RUNECLOTH)
 
@@ -96,7 +96,6 @@ ns.AddModule({
       if r.cost and r.cost >= 10000 then gold = math.max(gold, #tostring(math.floor(r.cost / 10000))) end
     end
     ns.MoneyHeader(tooltip, name .. " reputation", { "cost" }, { gold }, 1, 0.82, 0)
-    ns.RepBonusLine(tooltip, mult, bonus)
     for _, r in ipairs(rows) do
       if r.cost then
         ns.MoneyLine(tooltip, r.text, { r.cost }, { gold }, 1, 1, 1, 1, 1, 1)

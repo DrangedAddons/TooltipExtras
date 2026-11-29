@@ -142,14 +142,6 @@ function ns.RepMultiplier()
   return mult, parts
 end
 
--- Grey "+6% rep (Diplomat 3)" line under a rep header, or nothing at no bonus
-function ns.RepBonusLine(tooltip, mult, parts)
-  if mult and mult > 1.0001 then
-    tooltip:AddLine(string.format("|cff808080+%d%% rep (%s)|r", math.floor((mult - 1) * 100 + 0.5),
-      table.concat(parts, ", ")))
-  end
-end
-
 function ns.ItemName(id)
   local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
     or (GetItemInfo and GetItemInfo(id))

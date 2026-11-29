@@ -79,7 +79,7 @@ local MODULE = {
     local name, rep = Rep()
     if not (name and rep) then return false end
 
-    local mult, bonus = ns.RepMultiplier()
+    local mult = ns.RepMultiplier()
     local per = REP_PER_TURNIN * mult
 
     tooltip:AddLine(" ")
@@ -89,7 +89,6 @@ local MODULE = {
     end
 
     tooltip:AddLine(name .. " reputation", 1, 0.82, 0)
-    ns.RepBonusLine(tooltip, mult, bonus)
     local divider = false
     for _, s in ipairs(STANDINGS) do
       if s[2] > rep then
@@ -154,7 +153,7 @@ MODULE.OnItem = function(tooltip, id, db)
   if not st or db.onstone == false then return false end
   local name, rep = Rep()
   if not (name and rep) then return false end
-  local mult, bonus = ns.RepMultiplier()
+  local mult = ns.RepMultiplier()
   local per = REP_PER_TURNIN * mult
 
   tooltip:AddLine(" ")
@@ -171,7 +170,6 @@ MODULE.OnItem = function(tooltip, id, db)
   for _, s in ipairs(STANDINGS) do if s[2] <= rep then floor = s[2] end end
   tooltip:AddLine(name .. ": " .. current .. " " .. GREY .. Commas(math.floor(rep - floor)) .. " / "
     .. Commas(nextS[2] - floor) .. "|r", 1, 0.82, 0)
-  ns.RepBonusLine(tooltip, mult, bonus)
 
   if st.capped and rep >= HONORED then
     tooltip:AddLine("Gives no rep from Honored on: use Corruptor's", 1, 0.6, 0.2)
