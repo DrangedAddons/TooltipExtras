@@ -335,6 +335,23 @@ local function Status(id, questLine, bound, unique)
 end
 ns.QuestStatus = Status
 
+-- Quests in your log that want item id (objective, the quest's usable item, or Questie's
+-- list), as { questID, ... }. For QuestBooks.lua's "turn in for" rewards.
+function ns.LogQuestsFor(id)
+  local out, seen = {}, {}
+  local function Add(q)
+    if q and not seen[q] then seen[q] = true; out[#out + 1] = q end
+  end
+  for _, q in ipairs(index and index[id] and Sorted(index[id]) or {}) do
+    if OnQuest(q) then Add(q) end
+  end
+  for _, e in ipairs(LogQuests()) do
+    if SpecialItem(e.index) == id or Progress(e.id, id) then Add(e.id) end
+  end
+  return out
+end
+ns.QuestName = QuestName
+
 MODULE.OnItem = function(tooltip, id, db)
   if db.show == false then return false end
   local lines = Status(id, Flags(tooltip))

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.0
+- **Quest rewards** (was Quest book rewards): an item a quest in your log wants now shows what turning that quest in gives you: "Turn in <quest> for:" with the item rewards, and the ones you choose from under "choose one of". Read from the game's quest log, so it works for any quest you have, Forever's own included. A quest with a single item reward also shows that item in the second tooltip, like the Dire Maul books. Its own tick box, on by default.
+
 ## 0.42.0
 - **Quest book rewards** (new, under Quests): hover one of the Dire Maul class books (The Emerald Dream, Garona, Codex of Defense and the rest) and the trinket its quest gives, that class's **Royal Seal of Eldre'Thalas**, shows as a second tooltip beside it. The book's tooltip also gets a "Quest reward:" line. All nine classes.
 - New file: restart the game client once (a /reload won't load it).
