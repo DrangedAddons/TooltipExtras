@@ -20,6 +20,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
   - Hovering Sayge lists which two answers give each of his +10% buffs.
   - At the ticket vendor (Gelvas Grimegate), items priced in tickets show how many tickets you have and the cheapest quests, from any of the four NPCs, to get the rest.
 
+- **Quest book rewards:** hover a Dire Maul class book to see its quest's Royal Seal of Eldre'Thalas trinket in a second tooltip beside it.
 - **Quest items** (needs Questie): on item tooltips, whether a quest in your log needs it (with your count), whether it starts a quest, or whether it's a quest item left over from finished quests that you can delete. Normal items only get a line while a quest needs them.
 - **Items to keep:** mark items to hang on to. The window (settings button or `/tte keep`) lists your bags and bank; select rows and Keep. Also a key binding on the hovered item, or `/tte keep <item> [note]`. Their tooltip says so, with your note, and Quest items never calls them leftovers.
 - **Green Hills of Stranglethorn:** hover Barnil Stonepot in Booty Bay to see what each chapter costs if you buy the pages you don't have off the auction house, and the total.

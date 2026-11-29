@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.0
+- **Quest book rewards** (new, under Quests): hover one of the Dire Maul class books (The Emerald Dream, Garona, Codex of Defense and the rest) and the trinket its quest gives, that class's **Royal Seal of Eldre'Thalas**, shows as a second tooltip beside it. The book's tooltip also gets a "Quest reward:" line. All nine classes.
+- New file: restart the game client once (a /reload won't load it).
+
 ## 0.41.2
 - **Fixed: the settings ran off the bottom of the page.** There are more settings than the Options > AddOns page is tall, and the lower ones were drawn over the Close button and past the window. The page now scrolls: mouse wheel, or the bar at its right edge. Opening a module's parts with + makes it longer, and it scrolls that far.
 
