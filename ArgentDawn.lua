@@ -59,7 +59,7 @@ end
 
 local GREY = "|cff808080"
 
-ns.AddModule({
+local MODULE = {
   key = "argentdawn",
   category = "reputation",
   label = "Argent Dawn scourgestones",
@@ -67,7 +67,12 @@ ns.AddModule({
     .. "to reach each Argent Dawn standing above yours, and how far the ones in your bags get you. "
     .. "20 Minion's, 10 Invader's or 1 Corruptor's per turn-in, 25 rep each (+10% for Humans). "
     .. "Minion's and Invader's stop giving rep at Honored.",
-  options = { { key = "standings", label = "Scourgestones to each standing", default = true } },
+  options = {
+    { key = "standings", label = "Scourgestones to each standing", default = true },
+    { key = "autobind", label = "Loot scourgestones without the bind prompt", default = true,
+      tip = "Looting a scourgestone in a group asks you to confirm it will bind to you. "
+        .. "This confirms it for you, for the three scourgestones only." },
+  },
   OnUnit = function(tooltip, npcID, db)
     if npcID ~= DUKE or db.standings == false then return false end
     local name, rep = Rep()
@@ -134,4 +139,20 @@ ns.AddModule({
     end
     return true
   end,
-})
+}
+ns.AddModule(MODULE)
+
+-- Looting a bind-on-pickup item in a group asks "this will bind to you". For scourgestones
+-- (soulbound anyway, only good for these hand-ins) say yes and close the prompt.
+local IS_STONE = { [MINION] = true, [INVADER] = true, [CORRUPTOR] = true }
+local loot = CreateFrame("Frame")
+loot:RegisterEvent("LOOT_BIND_CONFIRM")
+loot:SetScript("OnEvent", function(_, _, slot)
+  local db = ns.ModuleDB(MODULE)
+  if not db.enabled or db.autobind == false or not slot then return end
+  local link = GetLootSlotLink and GetLootSlotLink(slot)
+  local id = link and tonumber(link:match("item:(%d+)"))
+  if not (id and IS_STONE[id]) then return end
+  ConfirmLootSlot(slot)
+  if StaticPopup_Hide then StaticPopup_Hide("LOOT_BIND") end
+end)

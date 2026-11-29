@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.40.1
+- Argent Dawn scourgestones: new tick box **Loot scourgestones without the bind prompt** (on by default). Looting a Minion's, Invader's or Corruptor's Scourgestone in a group no longer asks you to confirm it will bind to you. Other items still ask.
+
 ## 0.40.0
 - **Argent Dawn scourgestones** (new, under Reputation): hover Duke Nicholas Zverenhoff at Light's Hope Chapel for how many scourgestones it takes to reach each Argent Dawn standing above yours. Up to Honored: the turn-ins needed and what that is in Minion's (20 each), Invader's (10 each) or Corruptor's (1 each) Scourgestones. Past Honored: Corruptor's only, since Minion's and Invader's stop giving rep there. Plus how far the stones in your bags get you. 25 rep a turn-in, +10% for Humans. Stones are soulbound, so it counts stones, not gold.
 - New file: restart the game client once (a /reload won't load it).
