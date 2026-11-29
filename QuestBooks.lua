@@ -8,7 +8,7 @@
 -- Wowhead's Forever pages (the seal's "reward from"), Paladin and Hunter by the seal's class.
 local ADDON, ns = ...
 
--- book itemID -> reward itemID
+-- starter itemID -> its quest's one reward itemID
 local REWARDS = {
   [18356] = 18465, -- Garona: A Study on Stealth and Treachery (Rogue, quest 7498)
   [18357] = 18466, -- Codex of Defense (Warrior, 7499)
@@ -19,17 +19,32 @@ local REWARDS = {
   [18362] = 18469, -- Holy Bologna: What the Light Won't Tell You (Priest, 7504)
   [18363] = 18471, -- Frost Shock and You (Shaman, 7505)
   [18364] = 18470, -- The Emerald Dream (Druid, 7506)
+  [10454] = 10455, -- Essence of Eranikus -> Chained Essence of Eranikus (3373)
+}
+
+-- Trophies whose quest (or its follow-up) lets you choose one of several items.
+-- Starter quest from Questie's Forever data, rewards from Wowhead's Forever quest pages
+-- (checked 2026-11-29). Onyxia and Nefarian give theirs on the follow-up.
+local CHOICES = {
+  [18422] = { 18406, 18403, 18404 }, -- Head of Onyxia (Horde): 7490, then For All To See (7491)
+  [18423] = { 18406, 18403, 18404 }, -- Head of Onyxia (Alliance): 7495, then Celebrating Good Times (7496)
+  [19002] = { 19383, 19366, 19384 }, -- Head of Nefarian (Horde): 7783, then The Lord of Blackrock (7784)
+  [19003] = { 19383, 19366, 19384 }, -- Head of Nefarian (Alliance): 7781, then The Lord of Blackrock (7782)
+  [19802] = { 19948, 19950, 19949 }, -- Heart of Hakkar: The Heart of Hakkar (8183)
+  [21220] = { 21504, 21507, 21505, 21506 }, -- Head of Ossirian: The Fall of Ossirian (8791)
+  [21221] = { 21712, 21710, 21709 }, -- Eye of C'Thun: 8801, then The Savior of Kalimdor (8802)
 }
 
 local MODULE = {
   key = "questbooks",
   category = "quests",
   label = "Quest rewards",
-  tip = "On a book that starts a quest, like the Dire Maul class books: what the quest gives you, "
-    .. "shown as a second tooltip beside it. On an item a quest in your log wants: what you get "
+  tip = "On an item that starts a quest, like the Dire Maul class books, Essence of Eranikus and "
+    .. "raid boss trophies (Onyxia, Nefarian, Hakkar, Ossirian, C'Thun): what the quest gives you. "
+    .. "A single reward also shows as a second tooltip beside it. On an item a quest in your log wants: what you get "
     .. "for turning that quest in, item rewards and the ones you choose from.",
   options = {
-    { key = "show", label = "Quest books: show the reward beside the book", default = true },
+    { key = "show", label = "Quest starter items: what the quest gives", default = true },
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
   },
 }
@@ -71,6 +86,9 @@ local GetInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
 
 local function Link(id)
   local _, link = GetInfo(id)
+  if not link and C_Item and C_Item.RequestLoadItemDataByID then
+    C_Item.RequestLoadItemDataByID(id) -- named on the next hover
+  end
   return link or ("item " .. id)
 end
 
@@ -127,6 +145,12 @@ MODULE.OnItem = function(tooltip, id, db)
   if reward then
     tooltip:AddLine("Quest reward: " .. Link(reward), 1, 0.82, 0)
     single, added = reward, true
+  end
+  local pick = db.show ~= false and CHOICES[id]
+  if pick then
+    tooltip:AddLine("Quest reward, choose one of:", 1, 0.82, 0)
+    for _, r in ipairs(pick) do tooltip:AddLine("  " .. Link(r), 1, 1, 1) end
+    added = true
   end
 
   if db.handin ~= false and ns.LogQuestsFor then

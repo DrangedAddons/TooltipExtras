@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.44.0
+- Quest rewards: more items that start a quest show what it gives.
+  - **Essence of Eranikus**: the Chained Essence of Eranikus trinket, beside it like the Dire Maul books.
+  - Raid boss trophies, as "Quest reward, choose one of:" with the item links (hover one for its stats):
+    - **Head of Onyxia** (both factions): Onyxia Blood Talisman, Dragonslayer's Signet, Onyxia Tooth Pendant.
+    - **Head of Nefarian** (both factions): Master Dragonslayer's Medallion, Orb or Ring.
+    - **Heart of Hakkar**: Zandalarian Hero Badge, Charm or Medallion.
+    - **Head of Ossirian the Unscarred**: Charm, Amulet, Choker or Pendant of the Shifting Sands.
+    - **Eye of C'Thun**: Amulet, Cloak or Ring of the Fallen God.
+  - Rewards checked on Wowhead Forever. Onyxia, Nefarian and C'Thun give theirs on the quest after the trophy's.
+
 ## 0.43.0
 - **Quest rewards** (was Quest book rewards): an item a quest in your log wants now shows what turning that quest in gives you: "Turn in <quest> for:" with the item rewards, and the ones you choose from under "choose one of". Read from the game's quest log, so it works for any quest you have, Forever's own included. A quest with a single item reward also shows that item in the second tooltip, like the Dire Maul books. Its own tick box, on by default.
 
