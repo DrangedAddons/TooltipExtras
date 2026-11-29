@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.45.2
+- Reputation tooltips say whether a number is items or hand-ins. Item counts name the item and say how many go in each hand-in ("464 Corruptor's Scourgestones (464 hand-ins, 1 each)", "1,600 Minion's Scourgestones (20 per hand-in)"); hand-in counts say "hand-ins". Same on the Duke, the scourgestones, Master Smith Burninate and the cloth quartermasters. "Turn-in" is now "hand-in" throughout.
+- Reputation tooltips: "You have" counts your bank too, and says how many of them are in it.
+- Quest items: a quest Questie lists more than once (Corruptor's Scourgestones showed three times) shows once. Repeatable hand-ins read "Hand in: <quest> (repeatable)" in blue instead of "not picked up".
+
 ## 0.45.1
 - Reputation tooltips: the grey "+6% rep (Diplomat 3)" line is gone. Diplomat and rep buffs still count in the numbers.
 

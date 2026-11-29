@@ -314,9 +314,22 @@ local function Status(id, questLine, bound, unique)
 
   if not open and questLike and not keep then
     if #waiting > 0 then
-      for k = 1, math.min(#waiting, 3) do
-        lines[#lines + 1] = { "Quest item: " .. QuestName(waiting[k]) .. " (not picked up)",
-          0.6, 0.75, 0.9 }
+      -- one line per quest name: Questie can hold several IDs for the same quest (per faction,
+      -- or old and new versions). Repeatable hand-ins (Questie's specialFlags bit 1) say so
+      -- instead of "not picked up", since you take and hand them in on the spot.
+      local shown, n = {}, 0
+      for _, q in ipairs(waiting) do
+        local qn = QuestName(q)
+        if not shown[qn] and n < 3 then
+          shown[qn] = true
+          n = n + 1
+          local flags = tonumber(QuestField(q, "specialFlags")) or 0
+          if flags % 2 == 1 then
+            lines[#lines + 1] = { "Hand in: " .. qn .. " (repeatable)", 0.2, 0.8, 1 }
+          else
+            lines[#lines + 1] = { "Quest item: " .. qn .. " (not picked up)", 0.6, 0.75, 0.9 }
+          end
+        end
       end
     elseif (quests or starts) and questOnly then
       lines[#lines + 1] = { "Quest leftover: safe to delete", 1, 0.25, 0.25 }
