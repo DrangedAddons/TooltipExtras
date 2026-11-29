@@ -52,7 +52,6 @@ end
 
 local function HandIns(n) return Commas(n) .. (n == 1 and " hand-in" or " hand-ins") end
 local GREY = "|cff808080"
-local function Each(n) return GREY .. " (" .. n .. " per hand-in)|r" end
 
 -- AH cost of count of each { itemID, count } pair, or nil if any has no price
 local function Cost(parts)
@@ -102,18 +101,18 @@ ns.AddModule({
       local n = math.ceil((FRIENDLY - rep) / per)
       lines[#lines + 1] = { text = "To Friendly |cff808080(you're at " .. Commas(math.floor(rep)) .. " / "
         .. Commas(FRIENDLY) .. " Neutral)|r" }
-      lines[#lines + 1] = { text = "  " .. HandIns(n) .. " of Restoring Fiery Flux Supplies. Items:" }
+      lines[#lines + 1] = { text = "  " .. HandIns(n) .. " of Restoring Fiery Flux Supplies:" }
       -- Every way needs the scales and coal, so they get their own lines and each way is priced
       -- on its own reagent: one missing price doesn't blank the whole row.
-      lines[#lines + 1] = { text = "    " .. Commas(n * SCALES) .. " " .. (ns.ItemName(SCALE) or "Incendosaur Scale") .. Each(SCALES),
+      lines[#lines + 1] = { text = "    " .. Commas(n * SCALES) .. " " .. (ns.ItemName(SCALE) or "Incendosaur Scale"),
         cost = Cost({ { SCALE, n * SCALES } }), money = true }
-      lines[#lines + 1] = { text = "    " .. Commas(n * COALS) .. " " .. (ns.ItemName(COAL) or "Coal") .. Each(COALS),
+      lines[#lines + 1] = { text = "    " .. Commas(n * COALS) .. " " .. (ns.ItemName(COAL) or "Coal"),
         cost = Cost({ { COAL, n * COALS } }), money = true }
       lines[#lines + 1] = { text = "    |cff808080and one of:|r" }
       local best
       for _, f in ipairs(FLUX) do
         local cost = Cost({ { f.id, n * f.count } })
-        lines[#lines + 1] = { text = "      " .. Commas(n * f.count) .. " " .. (ns.ItemName(f.id) or f.name) .. Each(f.count),
+        lines[#lines + 1] = { text = "      " .. Commas(n * f.count) .. " " .. (ns.ItemName(f.id) or f.name),
           cost = cost, money = true }
         if cost and (not best or cost < best.cost) then best = lines[#lines] end
       end
@@ -129,19 +128,17 @@ ns.AddModule({
         local n = math.ceil((s[2] - from) / per)
         lines[#lines + 1] = {
           text = "To " .. s[1] .. ": " .. Commas(n * RESIDUES) .. " " .. residue .. GREY .. " ("
-            .. HandIns(n) .. ", " .. RESIDUES .. " each" .. (rep < FRIENDLY and ", counted from Friendly)|r" or ")|r"),
+            .. HandIns(n) .. (rep < FRIENDLY and ", from Friendly)|r" or ")|r"),
           cost = Cost({ { RESIDUE, n * RESIDUES } }), money = true,
         }
       end
     end
     -- a rule between the Flux block and the residue rows, when both show
     if flux > 0 and #lines > flux then table.insert(lines, flux + 1, { divider = true }) end
-    local have, bank = Owned(RESIDUE)
+    local have = (Owned(RESIDUE))
     if have >= RESIDUES then
       local n = math.floor(have / RESIDUES)
-      lines[#lines + 1] = { text = GREY .. "You have " .. Commas(have) .. " " .. residue
-        .. (bank > 0 and (" (" .. Commas(bank) .. " in bank)") or "") .. ": "
-        .. HandIns(n) .. ", " .. Commas(math.floor(n * per)) .. " rep|r" }
+      lines[#lines + 1] = { text = GREY .. "Yours: " .. HandIns(n) .. ", " .. Commas(math.floor(n * per)) .. " rep|r" }
     end
 
     local gold = 0

@@ -15,9 +15,9 @@ local REP_PER_TURNIN = 25
 
 local MINION, INVADER, CORRUPTOR = 12840, 12841, 12843
 local STONES = { -- per turn-in; capped = no rep from Honored
-  { id = MINION, count = 20, name = "Minion's Scourgestone", capped = true },
-  { id = INVADER, count = 10, name = "Invader's Scourgestone", capped = true },
-  { id = CORRUPTOR, count = 1, name = "Corruptor's Scourgestone" },
+  { id = MINION, count = 20, name = "Minion's Scourgestone", short = "Minion's", capped = true },
+  { id = INVADER, count = 10, name = "Invader's Scourgestone", short = "Invader's", capped = true },
+  { id = CORRUPTOR, count = 1, name = "Corruptor's Scourgestone", short = "Corruptor's" },
 }
 
 local HONORED = 9000
@@ -52,12 +52,6 @@ end
 
 local function HandIns(n) return Commas(n) .. (n == 1 and " hand-in" or " hand-ins") end
 
--- "1 Corruptor's Scourgestone", "464 Corruptor's Scourgestones"
-local function Stones(n, st)
-  local name = ns.ItemName(st.id) or st.name
-  return Commas(n) .. " " .. name .. (n == 1 and "" or "s")
-end
-
 -- in bags and bank together (all can be handed in after a bank trip), and the bank's share
 local function Owned(id)
   local get = C_Item and C_Item.GetItemCount or GetItemCount
@@ -66,7 +60,8 @@ local function Owned(id)
   return all, math.max(0, all - bags)
 end
 
-local function BankNote(bank) return bank > 0 and (" (" .. Commas(bank) .. " in bank)") or "" end
+-- rep per hand-in: "25", "26.5"
+local function RepEach(per) return (string.format("%.1f", per):gsub("%.0$", "")) end
 
 local GREY = "|cff808080"
 
@@ -100,55 +95,24 @@ local MODULE = {
     end
 
     tooltip:AddLine(name .. " reputation", 1, 0.82, 0)
-    local divider = false
+    tooltip:AddLine(GREY .. RepEach(per) .. " rep per hand-in|r")
     for _, s in ipairs(STANDINGS) do
       if s[2] > rep then
-        local n = math.ceil((s[2] - rep) / per)
         if s[2] <= HONORED then
           -- any stone works up to Honored
-          tooltip:AddLine("To " .. s[1] .. ": " .. HandIns(n) .. ". Stones, any one kind:", 1, 1, 1)
+          local n = math.ceil((s[2] - rep) / per)
+          tooltip:AddLine("To " .. s[1] .. ": " .. HandIns(n), 1, 1, 1)
           for _, st in ipairs(STONES) do
-            tooltip:AddLine("    " .. Stones(n * st.count, st) .. GREY .. " (" .. st.count .. " per hand-in)|r", 1, 1, 1)
+            tooltip:AddLine("    " .. st.short .. " " .. Commas((Owned(st.id))) .. " / " .. Commas(n * st.count), 1, 1, 1)
           end
         else
-          -- past Honored only Corruptor's count; from Honored when you're below it
-          if not divider and rep < HONORED then
-            ns.Divider(tooltip, 8)
-            divider = true
-          end
-          local from = math.max(rep, HONORED)
-          local m = math.ceil((s[2] - from) / per)
-          tooltip:AddLine("To " .. s[1] .. ": " .. Stones(m, STONES[3]) .. GREY .. " (" .. HandIns(m)
-            .. ", 1 each" .. (rep < HONORED and ", counted from Honored)|r" or ")|r"), 1, 1, 1)
+          -- past Honored only Corruptor's count, counted from Honored when you're below it
+          local m = math.ceil((s[2] - math.max(rep, HONORED)) / per)
+          tooltip:AddLine("To " .. s[1] .. ": Corruptor's " .. Commas((Owned(CORRUPTOR))) .. " / " .. Commas(m), 1, 1, 1)
         end
       end
     end
-    if rep >= HONORED then
-      tooltip:AddLine(GREY .. "Minion's and Invader's give no rep from Honored|r")
-    end
-
-    -- what the stones in your bags are worth
-    local turnins, gained, parts = 0, 0, {}
-    local room = math.max(0, HONORED - rep) -- rep the capped stones can still give
-    for _, st in ipairs(STONES) do
-      local have = Owned(st.id)
-      local t = math.floor(have / st.count)
-      if have > 0 then parts[#parts + 1] = Commas(have) .. " " .. (st.id == MINION and "Minion's"
-        or st.id == INVADER and "Invader's" or "Corruptor's") end
-      if t > 0 then
-        local r = t * per
-        if st.capped then
-          r = math.min(r, room)
-          room = room - r
-        end
-        turnins = turnins + t
-        gained = gained + r
-      end
-    end
-    if #parts > 0 then
-      tooltip:AddLine(GREY .. "You have " .. table.concat(parts, ", ") .. " (bags and bank): "
-        .. HandIns(turnins) .. ", " .. Commas(math.floor(gained)) .. " rep|r")
-    end
+    tooltip:AddLine(GREY .. "Minion's and Invader's: no rep from Honored|r")
     return true
   end,
 }
@@ -183,26 +147,16 @@ MODULE.OnItem = function(tooltip, id, db)
     .. Commas(nextS[2] - floor) .. "|r", 1, 0.82, 0)
 
   if st.capped and rep >= HONORED then
-    tooltip:AddLine("Gives no rep from Honored on: use Corruptor's", 1, 0.6, 0.2)
+    tooltip:AddLine("No rep from Honored on", 1, 0.6, 0.2)
     return true
   end
 
-  local n = math.ceil((nextS[2] - rep) / per)
-  local need = n * st.count
-  local have, bank = Owned(id)
-  local short = math.max(0, need - have)
-  tooltip:AddLine("To " .. nextS[1] .. ": " .. Stones(need, st) .. GREY .. " (" .. HandIns(n) .. ", "
-    .. st.count .. " each)|r", 1, 1, 1)
-  local t = math.floor(have / st.count)
-  local gain = t * per
-  if st.capped then gain = math.min(gain, math.max(0, HONORED - rep)) end
-  tooltip:AddLine("You have " .. Stones(have, st) .. BankNote(bank) .. ": " .. HandIns(t) .. ", "
-    .. Commas(math.floor(gain)) .. " rep", 1, 1, 1)
-  if short > 0 then
-    tooltip:AddLine(GREY .. Stones(short, st) .. " more to " .. nextS[1] .. "|r")
-  else
-    tooltip:AddLine("Enough to reach " .. nextS[1], 0.2, 1, 0.2)
-  end
+  tooltip:AddLine(GREY .. RepEach(per) .. " rep per " .. (st.count == 1 and "hand-in" or (st.count .. " stones")) .. "|r")
+  local need = math.ceil((nextS[2] - rep) / per) * st.count
+  local have = (Owned(id))
+  local r, g, b = 1, 1, 1
+  if have >= need then r, g, b = 0.2, 1, 0.2 end
+  tooltip:AddLine("To " .. nextS[1] .. ": " .. Commas(have) .. " / " .. Commas(need), r, g, b)
   return true
 end
 

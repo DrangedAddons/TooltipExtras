@@ -80,7 +80,7 @@ ns.AddModule({
         local cloth = turnins * PER_TURNIN
         rows[#rows + 1] = {
           text = s[1] .. ": " .. Commas(cloth) .. " Runecloth |cff808080(" .. Commas(turnins)
-            .. (turnins == 1 and " hand-in" or " hand-ins") .. ", " .. PER_TURNIN .. " each)|r",
+            .. (turnins == 1 and " hand-in)|r" or " hand-ins)|r"),
           cost = price and price * cloth,
         }
       end

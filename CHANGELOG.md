@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.3
+- Reputation tooltips, shorter. Your bag addon already shows how many you have, so the long "You have…" lines are gone.
+  - On a scourgestone: your standing ("Argent Dawn: Honored 420 / 12,000"), the rep per hand-in, and "To Revered: 18 / 464" (yours / needed), green once you have enough.
+  - On the Duke: the rep per hand-in, then per standing the hand-ins and each stone as yours / needed ("Minion's 140 / 6,400"). Past Honored, Corruptor's only.
+  - Master Smith Burninate and the cloth quartermasters lose the extra "per hand-in" notes.
+
 ## 0.45.2
 - Reputation tooltips say whether a number is items or hand-ins. Item counts name the item and say how many go in each hand-in ("464 Corruptor's Scourgestones (464 hand-ins, 1 each)", "1,600 Minion's Scourgestones (20 per hand-in)"); hand-in counts say "hand-ins". Same on the Duke, the scourgestones, Master Smith Burninate and the cloth quartermasters. "Turn-in" is now "hand-in" throughout.
 - Reputation tooltips: "You have" counts your bank too, and says how many of them are in it.
