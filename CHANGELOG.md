@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.45.0
+- Argent Dawn scourgestones: hovering a Minion's, Invader's or Corruptor's Scourgestone shows your Argent Dawn standing and how far into it you are, how many of that stone it takes to reach the next standing, and how far the ones you have get you ("140: 7 turn-ins, 175 rep, 4,660 to go"). Minion's and Invader's say they give no rep from Honored on. Diplomat and rep buffs count. Its own tick box, on by default.
+
 ## 0.44.0
 - Quest rewards: more items that start a quest show what it gives.
   - **Essence of Eranikus**: the Chained Essence of Eranikus trinket, beside it like the Dire Maul books.

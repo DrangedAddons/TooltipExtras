@@ -69,6 +69,7 @@ local MODULE = {
     .. "Minion's and Invader's stop giving rep at Honored.",
   options = {
     { key = "standings", label = "Scourgestones to each standing", default = true },
+    { key = "onstone", label = "On a scourgestone: what it takes to the next standing", default = true },
     { key = "autobind", label = "Loot scourgestones without the bind prompt", default = true,
       tip = "Looting a scourgestone in a group asks you to confirm it will bind to you. "
         .. "This confirms it for you, for the three scourgestones only." },
@@ -142,6 +143,57 @@ local MODULE = {
   end,
 }
 ns.AddModule(MODULE)
+
+-- On a scourgestone: your Argent Dawn standing, how many of that stone reach the next one, and
+-- how far the ones you have get you.
+local STONE_BY_ID = {}
+for _, st in ipairs(STONES) do STONE_BY_ID[st.id] = st end
+
+MODULE.OnItem = function(tooltip, id, db)
+  local st = STONE_BY_ID[id]
+  if not st or db.onstone == false then return false end
+  local name, rep = Rep()
+  if not (name and rep) then return false end
+  local mult, bonus = ns.RepMultiplier()
+  local per = REP_PER_TURNIN * mult
+
+  tooltip:AddLine(" ")
+  local nextS, current = nil, "Neutral"
+  for _, s in ipairs(STANDINGS) do
+    if s[2] > rep then nextS = s break end
+    current = s[1]
+  end
+  if not nextS then
+    tooltip:AddLine(name .. ": Exalted", 0.2, 1, 0.6)
+    return true
+  end
+  local floor = 0
+  for _, s in ipairs(STANDINGS) do if s[2] <= rep then floor = s[2] end end
+  tooltip:AddLine(name .. ": " .. current .. " " .. GREY .. Commas(math.floor(rep - floor)) .. " / "
+    .. Commas(nextS[2] - floor) .. "|r", 1, 0.82, 0)
+  ns.RepBonusLine(tooltip, mult, bonus)
+
+  if st.capped and rep >= HONORED then
+    tooltip:AddLine("Gives no rep from Honored on: use Corruptor's", 1, 0.6, 0.2)
+    return true
+  end
+
+  local n = math.ceil((nextS[2] - rep) / per)
+  local need = n * st.count
+  local have = Bags(id)
+  local short = math.max(0, need - have)
+  tooltip:AddLine("To " .. nextS[1] .. ": " .. Commas(need) .. " " .. GREY .. "(" .. Turnins(n) .. ")|r", 1, 1, 1)
+  local t = math.floor(have / st.count)
+  local gain = t * per
+  if st.capped then gain = math.min(gain, math.max(0, HONORED - rep)) end
+  local text = "You have " .. Commas(have) .. ": " .. Turnins(t) .. ", " .. Commas(math.floor(gain)) .. " rep"
+  if short > 0 then
+    tooltip:AddLine(text .. GREY .. ", " .. Commas(short) .. " to go|r", 1, 1, 1)
+  else
+    tooltip:AddLine(text .. ": enough", 0.2, 1, 0.2)
+  end
+  return true
+end
 
 -- Bind prompts for scourgestones (soulbound anyway, only good for these hand-ins): say yes and
 -- close the popup. Two prompts can come up:
