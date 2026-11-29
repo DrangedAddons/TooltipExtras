@@ -4,8 +4,13 @@
 -- its own tick box. Which rows are open is remembered.
 local ADDON, ns = ...
 
-local panel = CreateFrame("Frame")
-panel.name = "TooltipExtras"
+-- `page` is what the game shows under Options > AddOns. The settings are drawn on `panel`, a
+-- scrolling area inside it: there are more of them than the page is tall, and nothing may be
+-- drawn past the page's edge. Layout tells the area how tall the settings are.
+local CONTENT_W = 660
+local page = CreateFrame("Frame")
+page.name = "TooltipExtras"
+local scroll, panel = ns.UI.ScrollArea(page, CONTENT_W)
 local category
 local checks = {}
 
@@ -85,6 +90,7 @@ local columnTop
 
 local function Layout()
   local open = Expanded()
+  local lowest = columnTop or 0
   for c, rows in ipairs(columns) do
     local x, y = COLUMN_X[c], columnTop
     for _, row in ipairs(rows) do
@@ -119,7 +125,10 @@ local function Layout()
         end
       end
     end
+    if y < lowest then lowest = y end
   end
+  -- as tall as the longer column, so the area scrolls just far enough to show its last row
+  scroll:SetContentHeight(-lowest + 16)
 end
 
 local built = false
@@ -211,23 +220,23 @@ local function Build()
   Layout()
 end
 
-panel:SetScript("OnShow", function()
+page:SetScript("OnShow", function()
   Build()
   Refresh()
 end)
 
 if Settings and Settings.RegisterCanvasLayoutCategory then
-  category = Settings.RegisterCanvasLayoutCategory(panel, "TooltipExtras")
+  category = Settings.RegisterCanvasLayoutCategory(page, "TooltipExtras")
   Settings.RegisterAddOnCategory(category)
 elseif InterfaceOptions_AddCategory then
-  InterfaceOptions_AddCategory(panel)
+  InterfaceOptions_AddCategory(page)
 end
 
 function ns.OpenOptions()
   if category and Settings and Settings.OpenToCategory then
     Settings.OpenToCategory(category:GetID())
   elseif InterfaceOptionsFrame_OpenToCategory then
-    InterfaceOptionsFrame_OpenToCategory(panel)
-    InterfaceOptionsFrame_OpenToCategory(panel)
+    InterfaceOptionsFrame_OpenToCategory(page)
+    InterfaceOptionsFrame_OpenToCategory(page)
   end
 end

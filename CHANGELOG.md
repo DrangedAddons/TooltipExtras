@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.41.2
+- **Fixed: the settings ran off the bottom of the page.** There are more settings than the Options > AddOns page is tall, and the lower ones were drawn over the Close button and past the window. The page now scrolls: mouse wheel, or the bar at its right edge. Opening a module's parts with + makes it longer, and it scrolls that far.
+
 ## 0.41.1
 - Reputation (cloth quartermasters, Thorium Brotherhood, Argent Dawn scourgestones): the rep per turn-in now counts **Diplomat** from the Legacy Tree, +2% a rank. In Forever that talent replaces the old Human 10%, so Humans no longer get 10% on their own. Rep buffs count too, when you have them: WHEE! (Darkmoon Faire), Unburdened and Grim Visage (Hallow's End), +10% each. A grey line under the header shows the bonus used, e.g. "+6% rep (Diplomat 3)".
 
