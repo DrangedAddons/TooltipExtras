@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.40.2
+- Argent Dawn scourgestones: the bind prompt still showed. Now also confirms the Need/Greed roll prompt for scourgestones in a group, closes the popup again a moment later in case it opens after the confirm, and matches the stone by name when the loot link isn't ready. `/tte debug` prints which prompt fired.
+
 ## 0.40.1
 - Argent Dawn scourgestones: new tick box **Loot scourgestones without the bind prompt** (on by default). Looting a Minion's, Invader's or Corruptor's Scourgestone in a group no longer asks you to confirm it will bind to you. Other items still ask.
 

@@ -142,17 +142,47 @@ local MODULE = {
 }
 ns.AddModule(MODULE)
 
--- Looting a bind-on-pickup item in a group asks "this will bind to you". For scourgestones
--- (soulbound anyway, only good for these hand-ins) say yes and close the prompt.
+-- Bind prompts for scourgestones (soulbound anyway, only good for these hand-ins): say yes and
+-- close the popup. Two prompts can come up:
+--   LOOT_BIND_CONFIRM (slot): looting a bind-on-pickup item, popup "LOOT_BIND"
+--   CONFIRM_LOOT_ROLL (rollID, rollType): Need/Greed on one in a group roll, popup
+--     "CONFIRM_LOOT_ROLL"
+-- The popup can open after our handler runs (Blizzard's or a loot addon's frame gets the event
+-- later), so it's closed again a frame later. /tte debug prints what fired.
 local IS_STONE = { [MINION] = true, [INVADER] = true, [CORRUPTOR] = true }
+local STONE_NAME = {}
+for _, st in ipairs(STONES) do STONE_NAME[st.name] = true end
+
+local function IsStone(link, name)
+  local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+  if id then return IS_STONE[id] == true end
+  return name ~= nil and STONE_NAME[name] == true
+end
+
+local function Hide(which)
+  if not StaticPopup_Hide then return end
+  StaticPopup_Hide(which)
+  C_Timer.After(0, function() StaticPopup_Hide(which) end)
+end
+
 local loot = CreateFrame("Frame")
 loot:RegisterEvent("LOOT_BIND_CONFIRM")
-loot:SetScript("OnEvent", function(_, _, slot)
+loot:RegisterEvent("CONFIRM_LOOT_ROLL")
+loot:SetScript("OnEvent", function(_, event, a, b)
   local db = ns.ModuleDB(MODULE)
-  if not db.enabled or db.autobind == false or not slot then return end
-  local link = GetLootSlotLink and GetLootSlotLink(slot)
-  local id = link and tonumber(link:match("item:(%d+)"))
-  if not (id and IS_STONE[id]) then return end
-  ConfirmLootSlot(slot)
-  if StaticPopup_Hide then StaticPopup_Hide("LOOT_BIND") end
+  if not db.enabled or db.autobind == false or not a then return end
+  if event == "LOOT_BIND_CONFIRM" then
+    local link = GetLootSlotLink and GetLootSlotLink(a)
+    local name = GetLootSlotInfo and select(2, GetLootSlotInfo(a))
+    ns.Debug(event, a, link or name)
+    if not IsStone(link, name) then return end
+    ConfirmLootSlot(a)
+    Hide("LOOT_BIND")
+  else
+    local link = GetLootRollItemLink and GetLootRollItemLink(a)
+    ns.Debug(event, a, b, link)
+    if not IsStone(link) then return end
+    ConfirmLootRoll(a, b)
+    Hide("CONFIRM_LOOT_ROLL")
+  end
 end)
