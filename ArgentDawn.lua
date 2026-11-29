@@ -1,17 +1,22 @@
--- Argent Dawn: hover Duke Nicholas Zverenhoff (Light's Hope Chapel) to see how many
--- scourgestones it takes to reach each standing above yours.
+-- Argent Dawn: hover Duke Nicholas Zverenhoff (Light's Hope Chapel), or a scourgestone, to see
+-- how many scourgestones it takes to reach each standing above yours.
 -- WoW Forever quests (Wowhead's Forever pages), all repeatable for 25 rep and a Valor Token:
 --   Minion's Scourgestones (5510): 20 Minion's Scourgestone
 --   Invader's Scourgestones (5509): 10 Invader's Scourgestone
 --   Corruptor's Scourgestones (5508): 1 Corruptor's Scourgestone
--- Minion's and Invader's stop giving rep at Honored (as in the original game; Wowhead's Forever
--- pages don't list a cap); Corruptor's goes to Exalted. Scourgestones are soulbound, so this
--- counts stones, not gold. Rep bonuses: ns.RepMultiplier (Diplomat, rep buffs).
+-- The Argent Dawn Valor Token (12844) is "Use: Increase your reputation permanently with the
+-- Argent Dawn", 25 rep (Wowhead's comments), so a hand-in is worth 50 once the token is used.
+-- Minion's and Invader's hand-ins stop giving rep at Honored (as in the original game;
+-- Wowhead's Forever pages don't list a cap), but their tokens still do, so from Honored they're
+-- worth 25. No cap is listed for the token; it's counted to Exalted. Unused tokens in your bags
+-- and bank count as rep you already have. Scourgestones are soulbound, so this counts stones,
+-- not gold. Rep bonuses: ns.RepMultiplier (Diplomat, rep buffs), on both hand-in and token.
 local ADDON, ns = ...
 
 local DUKE = 11039
 local FACTION = 529
-local REP_PER_TURNIN = 25
+local REP_PER_TURNIN = 25 -- the hand-in, and again the token
+local TOKEN = 12844
 
 local MINION, INVADER, CORRUPTOR = 12840, 12841, 12843
 local STONES = { -- per turn-in; capped = no rep from Honored
@@ -65,14 +70,42 @@ local function RepEach(per) return (string.format("%.1f", per):gsub("%.0$", ""))
 
 local GREY = "|cff808080"
 
+-- rep one hand-in of st is worth at rep r (hand-in plus its token)
+local function Worth(st, r, per)
+  if st.capped and r >= HONORED then return per end
+  return 2 * per
+end
+
+-- hand-ins of st to go from rep a to rep b; capped stones drop to the token's rep at Honored
+local function HandInsFor(st, a, b, per)
+  if b <= a then return 0 end
+  if not st.capped or b <= HONORED or a >= HONORED then
+    return math.ceil((b - a) / Worth(st, a, per))
+  end
+  local n1 = math.ceil((HONORED - a) / (2 * per))
+  local reached = a + n1 * 2 * per
+  return n1 + math.max(0, math.ceil((b - reached) / per))
+end
+
+-- rep with your unused tokens counted, and the token count
+local function WithTokens(rep, per)
+  local tokens = (function()
+    local get = C_Item and C_Item.GetItemCount or GetItemCount
+    return get and get(TOKEN, true) or 0
+  end)()
+  return rep + tokens * per, tokens
+end
+
 local MODULE = {
   key = "argentdawn",
   category = "reputation",
   label = "Argent Dawn scourgestones",
   tip = "Hover Duke Nicholas Zverenhoff at Light's Hope Chapel: how many scourgestones it takes "
     .. "to reach each Argent Dawn standing above yours, and how far the ones in your bags get you. "
-    .. "20 Minion's, 10 Invader's or 1 Corruptor's per hand-in, 25 rep each; Diplomat in the Legacy Tree (+2% a rank) and rep buffs count. "
-    .. "Minion's and Invader's stop giving rep at Honored.",
+    .. "20 Minion's, 10 Invader's or 1 Corruptor's per hand-in: 25 rep, and 25 more when you use "
+    .. "the Valor Token it gives. Minion's and Invader's hand-ins stop giving rep at Honored, "
+    .. "their tokens don't. Unused tokens count. Diplomat in the Legacy Tree (+2% a rank) and "
+    .. "rep buffs count.",
   options = {
     { key = "standings", label = "Scourgestones to each standing", default = true },
     { key = "onstone", label = "On a scourgestone: what it takes to the next standing", default = true },
@@ -95,24 +128,28 @@ local MODULE = {
     end
 
     tooltip:AddLine(name .. " reputation", 1, 0.82, 0)
-    tooltip:AddLine(GREY .. RepEach(per) .. " rep per hand-in|r")
+    tooltip:AddLine(GREY .. RepEach(2 * per) .. " rep per hand-in, with its Valor Token|r")
+    local at, tokens = WithTokens(rep, per)
+    if tokens > 0 then
+      tooltip:AddLine(GREY .. Commas(tokens) .. " unused Valor Tokens: " .. Commas(math.floor(tokens * per)) .. " rep|r")
+    end
     for _, s in ipairs(STANDINGS) do
-      if s[2] > rep then
-        if s[2] <= HONORED then
-          -- any stone works up to Honored
-          local n = math.ceil((s[2] - rep) / per)
-          tooltip:AddLine("To " .. s[1] .. ": " .. HandIns(n), 1, 1, 1)
-          for _, st in ipairs(STONES) do
-            tooltip:AddLine("    " .. st.short .. " " .. Commas((Owned(st.id))) .. " / " .. Commas(n * st.count), 1, 1, 1)
-          end
+      if s[2] > at then
+        local same = s[2] <= HONORED -- every stone gives the same up to Honored
+        if same then
+          tooltip:AddLine("To " .. s[1] .. ": " .. HandIns(HandInsFor(STONES[3], at, s[2], per)), 1, 1, 1)
         else
-          -- past Honored only Corruptor's count, counted from Honored when you're below it
-          local m = math.ceil((s[2] - math.max(rep, HONORED)) / per)
-          tooltip:AddLine("To " .. s[1] .. ": Corruptor's " .. Commas((Owned(CORRUPTOR))) .. " / " .. Commas(m), 1, 1, 1)
+          tooltip:AddLine("To " .. s[1] .. ":", 1, 1, 1)
+        end
+        for _, st in ipairs(STONES) do
+          local need = HandInsFor(st, at, s[2], per) * st.count
+          tooltip:AddLine("    " .. st.short .. " " .. Commas((Owned(st.id))) .. " / " .. Commas(need), 1, 1, 1)
         end
       end
     end
-    tooltip:AddLine(GREY .. "Minion's and Invader's: no rep from Honored|r")
+    if at < STANDINGS[#STANDINGS][2] and STANDINGS[#STANDINGS][2] > HONORED then
+      tooltip:AddLine(GREY .. "Minion's and Invader's: from Honored, only the token gives rep|r")
+    end
     return true
   end,
 }
@@ -146,13 +183,11 @@ MODULE.OnItem = function(tooltip, id, db)
   tooltip:AddLine(name .. ": " .. current .. " " .. GREY .. Commas(math.floor(rep - floor)) .. " / "
     .. Commas(nextS[2] - floor) .. "|r", 1, 0.82, 0)
 
-  if st.capped and rep >= HONORED then
-    tooltip:AddLine("No rep from Honored on", 1, 0.6, 0.2)
-    return true
-  end
-
-  tooltip:AddLine(GREY .. RepEach(per) .. " rep per " .. (st.count == 1 and "hand-in" or (st.count .. " stones")) .. "|r")
-  local need = math.ceil((nextS[2] - rep) / per) * st.count
+  local at = WithTokens(rep, per)
+  local each = Worth(st, at, per)
+  tooltip:AddLine(GREY .. RepEach(each) .. " rep per " .. (st.count == 1 and "hand-in" or (st.count .. " stones"))
+    .. (each > per and ", with its Valor Token" or ", from the Valor Token only") .. "|r")
+  local need = HandInsFor(st, at, nextS[2], per) * st.count
   local have = (Owned(id))
   local r, g, b = 1, 1, 1
   if have >= need then r, g, b = 0.2, 1, 0.2 end

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0
+- Argent Dawn scourgestones: the Valor Token each hand-in gives counts too. Using the token gives another 25 rep, so a hand-in is worth 50 and the stone counts roughly halve.
+  - Minion's and Invader's hand-ins stop giving rep at Honored but their tokens don't, so from Honored they're worth 25 and still count toward Revered and Exalted.
+  - Unused Valor Tokens in your bags and bank count as rep you already have; the Duke's tooltip shows how many and what they're worth.
+  - No rep cap is listed for the token in Forever, so it's counted to Exalted.
+
 ## 0.45.3
 - Reputation tooltips, shorter. Your bag addon already shows how many you have, so the long "You have…" lines are gone.
   - On a scourgestone: your standing ("Argent Dawn: Honored 420 / 12,000"), the rep per hand-in, and "To Revered: 18 / 464" (yours / needed), green once you have enough.
