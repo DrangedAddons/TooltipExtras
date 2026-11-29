@@ -90,10 +90,17 @@ ns.AddModule({
     local per = REP_PER_TURNIN * mult
 
     tooltip:AddLine(" ")
-    if rep >= STANDINGS[#STANDINGS][2] then
-      tooltip:AddLine(name .. ": Exalted", 0.2, 1, 0.6)
-      return true
+    -- the bar: paler to where what you carry gets you. Flux hand-ins (2 scales, 1 coal and one
+    -- of the three) up to Friendly, then Dark Iron Residue from Friendly.
+    local proj = rep
+    if proj < FRIENDLY then
+      local ways = 0
+      for _, f in ipairs(FLUX) do ways = ways + math.floor((Owned(f.id)) / f.count) end
+      local n = math.min(math.floor((Owned(SCALE)) / SCALES), math.floor((Owned(COAL)) / COALS), ways)
+      proj = math.min(FRIENDLY, proj + n * per)
     end
+    if proj >= FRIENDLY then proj = proj + math.floor((Owned(RESIDUE)) / RESIDUES) * per end
+    if not ns.RepHeader(tooltip, name, rep, proj) then return true end
 
     -- money lines: { text, cost, best }, or { text } for a plain line
     local lines = {}
@@ -145,7 +152,7 @@ ns.AddModule({
     for _, l in ipairs(lines) do
       if l.cost and l.cost >= 10000 then gold = math.max(gold, #tostring(math.floor(l.cost / 10000))) end
     end
-    ns.MoneyHeader(tooltip, name .. " reputation", { "cost" }, { gold }, 1, 0.82, 0)
+    ns.MoneyHeader(tooltip, "Hand-ins to each standing", { "cost" }, { gold }, 1, 1, 1)
     for _, l in ipairs(lines) do
       if l.divider then
         ns.Divider(tooltip, 8)

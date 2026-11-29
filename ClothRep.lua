@@ -87,15 +87,17 @@ ns.AddModule({
     end
 
     tooltip:AddLine(" ")
-    if #rows == 0 then
-      tooltip:AddLine(name .. ": Exalted", 0.2, 1, 0.6)
+    -- the bar: paler to where the Runecloth in your bags and bank gets you
+    local get = C_Item and C_Item.GetItemCount or GetItemCount
+    local cloth = get and get(RUNECLOTH, true) or 0
+    if not ns.RepHeader(tooltip, name, rep, rep + math.floor(cloth / PER_TURNIN) * perTurnin) then
       return true
     end
     local gold = 0
     for _, r in ipairs(rows) do
       if r.cost and r.cost >= 10000 then gold = math.max(gold, #tostring(math.floor(r.cost / 10000))) end
     end
-    ns.MoneyHeader(tooltip, name .. " reputation", { "cost" }, { gold }, 1, 0.82, 0)
+    ns.MoneyHeader(tooltip, "Runecloth to each standing", { "cost" }, { gold }, 1, 1, 1)
     for _, r in ipairs(rows) do
       if r.cost then
         ns.MoneyLine(tooltip, r.text, { r.cost }, { gold }, 1, 1, 1, 1, 1, 1)

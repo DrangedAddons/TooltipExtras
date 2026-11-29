@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.48.0
+- Reputation tooltips all use the rep bar: the faction name, then a bar for your standing filled to where you are, and paler to where what you're carrying (bags and bank) gets you.
+  - Duke Nicholas Zverenhoff: your scourgestones and unused Valor Tokens.
+  - Master Smith Burninate: the Fiery Flux hand-ins you can make (up to Friendly), then your Dark Iron Residue.
+  - Cloth quartermasters: your Runecloth.
+  - The hand-in lists below stay as they were, under "Runecloth to each standing" and "Hand-ins to each standing".
+
 ## 0.47.0
 - Argent Dawn scourgestones: hovering any scourgestone shows all your stones together.
   - A rep bar like the game's, filled to where you are in your standing, and paler to where handing in every stone you have (and using the tokens) gets you. Its text: "Honored 445 / 12,000 > 1,445", or "> Revered" when your stones reach it.

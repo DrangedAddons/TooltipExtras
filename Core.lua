@@ -142,6 +142,58 @@ function ns.RepMultiplier()
   return mult, parts
 end
 
+-- Standing bar for every rep module: the faction name, then a bar like the game's rep bar for
+-- the standing you're in, filled to rep and paler to proj (where your items get you), with
+-- "Honored 445 / 12,000 > 1,445" (or "> Revered" when proj passes it) on it. rep and proj are
+-- counted from the bottom of Neutral. Returns false at Exalted, after saying so.
+local STANDING_STEPS = {
+  { "Neutral", 0 }, { "Friendly", 3000 }, { "Honored", 9000 }, { "Revered", 21000 }, { "Exalted", 42000 },
+}
+local REACTION = { Neutral = 4, Friendly = 5, Honored = 6, Revered = 7, Exalted = 8 }
+
+local function Thousands(n)
+  if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
+  local s = tostring(n)
+  while true do
+    local k
+    s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
+    if k == 0 then return s end
+  end
+end
+
+function ns.RepHeader(tooltip, name, rep, proj)
+  local cur, nxt = STANDING_STEPS[1], nil
+  for i, s in ipairs(STANDING_STEPS) do
+    if rep >= s[2] then cur, nxt = s, STANDING_STEPS[i + 1] end
+  end
+  if rep < 0 then nxt = STANDING_STEPS[2] end
+  if not nxt then
+    tooltip:AddLine(name .. ": Exalted", 0.2, 1, 0.6)
+    return false
+  end
+  local floor = math.min(cur[2], math.max(rep, -3000))
+  if rep >= 0 then floor = cur[2] end
+  local span = nxt[2] - floor
+  proj = math.max(rep, proj or rep)
+  local text = cur[1] .. " " .. Thousands(math.floor(rep - floor)) .. " / " .. Thousands(span)
+  if proj >= nxt[2] then
+    local reach = cur
+    for _, s in ipairs(STANDING_STEPS) do if proj >= s[2] then reach = s end end
+    text = text .. "  >  " .. reach[1]
+  elseif proj > rep then
+    text = text .. "  >  " .. Thousands(math.floor(proj - floor))
+  end
+  local c = FACTION_BAR_COLORS and FACTION_BAR_COLORS[REACTION[cur[1]] or 4]
+  tooltip:AddLine(name, 1, 0.82, 0)
+  if ns.RepBar then
+    ns.RepBar(tooltip, (rep - floor) / span, (proj - floor) / span, text,
+      c and c.r or 0, c and c.g or 0.6, c and c.b or 0.1)
+  else
+    tooltip:AddLine(text, 1, 1, 1)
+  end
+  return true
+end
+
 function ns.ItemName(id)
   local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
     or (GetItemInfo and GetItemInfo(id))
