@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47.0
+- Argent Dawn scourgestones: hovering any scourgestone shows all your stones together.
+  - A rep bar like the game's, filled to where you are in your standing, and paler to where handing in every stone you have (and using the tokens) gets you. Its text: "Honored 445 / 12,000 > 1,445", or "> Revered" when your stones reach it.
+  - Below it, Corruptor's, Invader's and Minion's, each with how many you have (bags and bank) and how many more of that stone would get you to the first standing your stones don't reach ("Corruptor's 18   +212 for Revered").
+
 ## 0.46.0
 - Argent Dawn scourgestones: the Valor Token each hand-in gives counts too. Using the token gives another 25 rep, so a hand-in is worth 50 and the stone counts roughly halve.
   - Minion's and Invader's hand-ins stop giving rep at Honored but their tokens don't, so from Honored they're worth 25 and still count toward Revered and Exalted.

@@ -73,6 +73,8 @@ local function Overlay(tooltip)
   for _, o in ipairs(pool) do
     if not o.used then
       o.used = true
+      if o.divider then o.divider:Hide() end
+      if o.bar then o.bar:Hide() end
       return o
     end
   end
@@ -129,6 +131,70 @@ function ns.Divider(tooltip, height)
   end
   o.divider:SetColorTexture(1, 1, 1, 0.2)
   o.divider:Show()
+  o:Show()
+end
+
+-- A reputation bar on a line of its own, like the game's rep bar: filled to now (0-1), a paler
+-- fill to proj (0-1, where you'd get to), and text on it. r, g, b: the standing's colour.
+function ns.RepBar(tooltip, now, proj, text, r, g, b)
+  local W, H = 220, 14
+  tooltip:AddLine("|T" .. SPACER .. ":" .. (H + 2) .. ":" .. W .. "|t")
+  local left = tooltip:GetName() and _G[tooltip:GetName() .. "TextLeft" .. tooltip:NumLines()]
+  if not left then return end
+  local o = Overlay(tooltip)
+  for _, col in pairs(o.cols) do
+    col.anchor:Hide()
+    col.label:Hide()
+    for i = 1, 3 do
+      col.text[i]:Hide()
+      col.icon[i]:Hide()
+    end
+  end
+  o:ClearAllPoints()
+  o:SetPoint("LEFT", left, "LEFT", 0, 0)
+  o:SetPoint("RIGHT", tooltip, "RIGHT", -10, 0)
+  o:SetHeight(H)
+  local bar = o.bar
+  if not bar then
+    bar = CreateFrame("Frame", nil, o)
+    bar:SetAllPoints()
+    bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+    bar.bg:SetAllPoints()
+    bar.bg:SetColorTexture(0, 0, 0, 0.6)
+    bar.proj = bar:CreateTexture(nil, "BORDER")
+    bar.proj:SetPoint("TOPLEFT")
+    bar.proj:SetPoint("BOTTOMLEFT")
+    bar.fill = bar:CreateTexture(nil, "ARTWORK")
+    bar.fill:SetPoint("TOPLEFT")
+    bar.fill:SetPoint("BOTTOMLEFT")
+    bar.edge = bar:CreateTexture(nil, "OVERLAY")
+    bar.edge:SetPoint("TOPLEFT", -1, 1)
+    bar.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    bar.edge:SetColorTexture(1, 1, 1, 0.15)
+    bar.edge:SetDrawLayer("BACKGROUND", -1)
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bar.text:SetPoint("CENTER")
+    o.bar = bar
+  end
+  local w = o:GetWidth()
+  if not w or w < 10 then w = W end
+  now = math.max(0, math.min(1, now or 0))
+  proj = math.max(now, math.min(1, proj or now))
+  bar.fill:SetColorTexture(r, g, b, 0.9)
+  bar.fill:SetWidth(math.max(0.1, w * now))
+  bar.fill:SetShown(now > 0)
+  bar.proj:SetColorTexture(r, g, b, 0.35)
+  bar.proj:SetWidth(math.max(0.1, w * proj))
+  bar.proj:SetShown(proj > now)
+  bar.text:SetText(text or "")
+  -- the overlay's width is only known after layout: size the fills again then
+  o:SetScript("OnSizeChanged", function(self, width)
+    if self.bar and width and width > 10 then
+      self.bar.fill:SetWidth(math.max(0.1, width * now))
+      self.bar.proj:SetWidth(math.max(0.1, width * proj))
+    end
+  end)
+  bar:Show()
   o:Show()
 end
 

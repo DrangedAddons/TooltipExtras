@@ -155,43 +155,73 @@ local MODULE = {
 }
 ns.AddModule(MODULE)
 
--- On a scourgestone: your Argent Dawn standing, how many of that stone reach the next one, and
--- how far the ones you have get you.
+-- On any scourgestone: a rep bar filled to where you are and, paler, to where all your stones
+-- and tokens get you; then each stone you have (Corruptor's, Invader's, Minion's) and how many
+-- more of it would reach the first standing your stones don't.
 local STONE_BY_ID = {}
 for _, st in ipairs(STONES) do STONE_BY_ID[st.id] = st end
+local STONES_DESC = { STONES[3], STONES[2], STONES[1] } -- Corruptor's, Invader's, Minion's
+
+-- rep after handing in every stone you have (bags and bank) and using every token, from at
+-- (which already counts unused tokens). Corruptor's first: they're never capped.
+local function Project(at, per)
+  local r = at
+  for _, st in ipairs(STONES_DESC) do
+    for _ = 1, math.floor((Owned(st.id)) / st.count) do r = r + Worth(st, r, per) end
+  end
+  return r
+end
+
+-- reaction index of each standing for FACTION_BAR_COLORS
+local REACTION = { Neutral = 4, Friendly = 5, Honored = 6, Revered = 7, Exalted = 8 }
 
 MODULE.OnItem = function(tooltip, id, db)
-  local st = STONE_BY_ID[id]
-  if not st or db.onstone == false then return false end
+  if not STONE_BY_ID[id] or db.onstone == false then return false end
   local name, rep = Rep()
   if not (name and rep) then return false end
-  local mult = ns.RepMultiplier()
-  local per = REP_PER_TURNIN * mult
+  local per = REP_PER_TURNIN * ns.RepMultiplier()
 
   tooltip:AddLine(" ")
-  local nextS, current = nil, "Neutral"
+  local nextS, current, floor = nil, "Neutral", 0
   for _, s in ipairs(STANDINGS) do
     if s[2] > rep then nextS = s break end
-    current = s[1]
+    current, floor = s[1], s[2]
   end
   if not nextS then
     tooltip:AddLine(name .. ": Exalted", 0.2, 1, 0.6)
     return true
   end
-  local floor = 0
-  for _, s in ipairs(STANDINGS) do if s[2] <= rep then floor = s[2] end end
-  tooltip:AddLine(name .. ": " .. current .. " " .. GREY .. Commas(math.floor(rep - floor)) .. " / "
-    .. Commas(nextS[2] - floor) .. "|r", 1, 0.82, 0)
 
+  -- the bar: this standing, filled to now, paler to where your stones and tokens get you
   local at = WithTokens(rep, per)
-  local each = Worth(st, at, per)
-  tooltip:AddLine(GREY .. RepEach(each) .. " rep per " .. (st.count == 1 and "hand-in" or (st.count .. " stones"))
-    .. (each > per and ", with its Valor Token" or ", from the Valor Token only") .. "|r")
-  local need = HandInsFor(st, at, nextS[2], per) * st.count
-  local have = (Owned(id))
-  local r, g, b = 1, 1, 1
-  if have >= need then r, g, b = 0.2, 1, 0.2 end
-  tooltip:AddLine("To " .. nextS[1] .. ": " .. Commas(have) .. " / " .. Commas(need), r, g, b)
+  local proj = Project(at, per)
+  local span = nextS[2] - floor
+  local text = current .. " " .. Commas(math.floor(rep - floor)) .. " / " .. Commas(span)
+  if proj >= nextS[2] then
+    text = text .. "  >  " .. nextS[1]
+  elseif proj > rep then
+    text = text .. "  >  " .. Commas(math.floor(proj - floor))
+  end
+  local c = FACTION_BAR_COLORS and FACTION_BAR_COLORS[REACTION[current] or 6]
+  tooltip:AddLine(name, 1, 0.82, 0)
+  ns.RepBar(tooltip, (rep - floor) / span, (proj - floor) / span, text,
+    c and c.r or 0, c and c.g or 0.6, c and c.b or 0.1)
+
+  -- what's left after all your stones, toward the first standing they don't reach
+  local goal
+  for _, s in ipairs(STANDINGS) do
+    if s[2] > proj then goal = s break end
+  end
+  for _, st in ipairs(STONES_DESC) do
+    local have = (Owned(st.id))
+    local right
+    if goal then
+      right = GREY .. "+" .. Commas(HandInsFor(st, proj, goal[2], per) * st.count) .. " for " .. goal[1] .. "|r"
+    else
+      right = "|cff33ff33enough for Exalted|r"
+    end
+    tooltip:AddDoubleLine(st.short .. " " .. Commas(have), right, 1, 1, 1, 1, 1, 1)
+  end
   return true
 end
 
