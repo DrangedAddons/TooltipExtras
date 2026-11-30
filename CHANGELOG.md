@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.56.2
+- Settings: tick box labels and notes wrap to stay inside their category's box; a label that needs two lines gets a taller row.
+
 ## 0.56.1
 - Settings: an open category sits in a box, with its modules indented inside it, so it's clear where one category ends and the next begins. The line under the title is shorter so it no longer runs off the page.
 

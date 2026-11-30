@@ -234,6 +234,22 @@ local function Layout()
       box = nil
       y = y - 6
     end
+    -- text stops here, inside the box's right edge
+    local right = x + COLUMN_W - 12
+    -- a tick box at left, its label wrapped to end by `right`, centred in a row at least minH
+    -- tall; other widgets (dropdown and bind rows) just placed. Returns the row's height.
+    local function Place(w, left, minH)
+      local h = minH
+      if w.label and w.GetChecked then
+        w.label:SetWidth(right - (left + 30))
+        w.label:SetWordWrap(true)
+        w.label:SetJustifyH("LEFT")
+        h = math.max(minH, math.ceil(w.label:GetStringHeight()) + 12)
+      end
+      w:ClearAllPoints()
+      w:SetPoint("TOPLEFT", left, y - math.floor((h - minH) / 2))
+      return h
+    end
     for _, row in ipairs(rows) do
       local w = row.widget
       if row.cat and not cats[row.cat] then
@@ -254,6 +270,7 @@ local function Layout()
         w:SetPoint("TOPLEFT", x + EXPAND_W, y)
         local h = w:GetStringHeight() + 10
         if w.note then
+          w.note:SetWidth(right - (x + EXPAND_W))
           w.note:SetShown(isOpen and true or false)
           if isOpen then h = h + 4 + w.note:GetStringHeight() end
         end
@@ -266,6 +283,7 @@ local function Layout()
         -- measured, so a note that wraps to two lines pushes the rows down
         local h = w:GetStringHeight() + (row.small and 6 or 10)
         if w.note then
+          w.note:SetWidth(right - (x + EXPAND_W + INDENT))
           w.note:Show()
           h = h + 4 + w.note:GetStringHeight()
         end
@@ -274,21 +292,19 @@ local function Layout()
         w:Show()
         if row.expander then row.expander:Show() end
         local isOpen = open[row.module.key]
-        w:ClearAllPoints()
-        w:SetPoint("TOPLEFT", x + EXPAND_W + INDENT, y)
+        local h = Place(w, x + EXPAND_W + INDENT, 28)
         if row.expander then
           row.expander:ClearAllPoints()
           row.expander:SetPoint("RIGHT", w, "LEFT", -2, 0)
           row.expander:SetNormalTexture(isOpen and "Interface\\Buttons\\UI-MinusButton-Up"
             or "Interface\\Buttons\\UI-PlusButton-Up")
         end
-        y = y - 28
+        y = y - h
       else -- option
         if open[row.module.key] then
-          w:ClearAllPoints()
-          w:SetPoint("TOPLEFT", x + EXPAND_W + INDENT + 24, y)
+          local h = Place(w, x + EXPAND_W + INDENT + 24, 26)
           w:Show()
-          y = y - 26
+          y = y - h
         else
           w:Hide()
         end
