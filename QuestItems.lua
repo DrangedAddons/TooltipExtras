@@ -257,6 +257,14 @@ local KEY_CLASS = 13
 
 local BLUE = { 0.2, 0.8, 1 }
 
+-- whether the item has a Use spell (combine, open, summon...)
+local function HasUse(id)
+  local f = C_Item and C_Item.GetItemSpell or GetItemSpell
+  if not f then return false end
+  local ok, name, spellID = pcall(f, id)
+  return ok and (name ~= nil or spellID ~= nil)
+end
+
 -- The lines for item id, as { text, r, g, b }, and whether it counts as quest-like.
 -- questLine / bound / unique come from the tooltip (OnItem) or the bag scan (the keep window).
 local function Status(id, questLine, bound, unique)
@@ -336,6 +344,9 @@ local function Status(id, questLine, bound, unique)
     elseif quests or starts then
       lines[#lines + 1] = { "Its quests are done", 1, 0.6, 0.2 }
       lines[#lines + 1] = { "Probably a leftover: check it has no other use", 0.6, 0.6, 0.6 }
+    elseif HasUse(id) then
+      -- no quest, but a Use of its own (Darkmoon cards combine into a deck, containers open):
+      -- something you use, not a leftover. Its Use line says what it does.
     else
       -- Questie ties no quest to it, so "done" can't be known: say what we can see
       lines[#lines + 1] = { "No quest in your log uses this", 1, 0.6, 0.2 }

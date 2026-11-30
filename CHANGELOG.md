@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.52.2
+- Quest items: an item no quest uses but with a Use of its own (Darkmoon cards combine into a deck, containers open) no longer says "No quest in your log uses this / probably a leftover". In the keep window it sits under Other items.
+
 ## 0.52.1
 - Darkmoon cards: the other 7 cards are listed one by one with their prices, the total under them. Cards you have (bags and bank) are green with a tick, and "Still to buy" totals the rest when you have some.
 
