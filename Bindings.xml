@@ -5,4 +5,7 @@
   <Binding name="TOOLTIPEXTRAS_TOTALS" category="ADDONS">
     TooltipExtras_ToggleTotalsHovered()
   </Binding>
+  <Binding name="TOOLTIPEXTRAS_LINKREWARD" category="ADDONS">
+    TooltipExtras_LinkReward()
+  </Binding>
 </Bindings>

@@ -37,18 +37,11 @@ local MODULE = {
     { key = "mod", label = "Hold", default = "ALT",
       tip = "The key to hold while clicking. \"None\" with Left or Right click also uses or picks "
         .. "up the item, so pick a modifier or another mouse button for those.",
-      choices = {
-        { "ALT", "Alt" }, { "CTRL", "Ctrl" }, { "SHIFT", "Shift" },
-        { "ALT-CTRL", "Alt + Ctrl" }, { "ALT-SHIFT", "Alt + Shift" }, { "CTRL-SHIFT", "Ctrl + Shift" },
-        { "NONE", "None" },
-      } },
+      choices = ns.MOD_CHOICES },
     { key = "button", label = "and click", default = "LeftButton",
       tip = "The mouse button. Or set a key under Key Bindings > TooltipExtras > "
         .. "\"Bag totals: add or remove hovered item\" and press it over an item.",
-      choices = {
-        { "LeftButton", "Left button" }, { "RightButton", "Right button" },
-        { "MiddleButton", "Middle button" }, { "Button4", "Mouse button 4" }, { "Button5", "Mouse button 5" },
-      } },
+      choices = ns.BUTTON_CHOICES },
   },
 }
 ns.AddModule(MODULE)
@@ -68,29 +61,14 @@ end
 
 -- The click that marks items (Hold + click options): its mouse button, and whether exactly its
 -- modifiers are down now.
-local MOD_NAMES = { ALT = "Alt", CTRL = "Ctrl", SHIFT = "Shift" }
-local BUTTON_NAMES = { LeftButton = "click", RightButton = "right-click", MiddleButton = "middle-click",
-  Button4 = "mouse 4", Button5 = "mouse 5" }
-
 local function ClickButton() return ns.ModuleDB(MODULE).button or "LeftButton" end
 
-local function ModsMatch()
-  local want = ns.ModuleDB(MODULE).mod or "ALT"
-  local alt, ctrl, shift = want:find("ALT") ~= nil, want:find("CTRL") ~= nil, want:find("SHIFT") ~= nil
-  return (IsAltKeyDown() and true or false) == alt and (IsControlKeyDown() and true or false) == ctrl
-    and (IsShiftKeyDown() and true or false) == shift
-end
+local function ModsMatch() return ns.ModsMatch(ns.ModuleDB(MODULE).mod or "ALT") end
 
 -- "Alt+click", "Ctrl+Shift+mouse 4", "Middle-click"
 local function ClickText()
   local db = ns.ModuleDB(MODULE)
-  local parts = {}
-  for m in (db.mod or "ALT"):gmatch("[A-Z]+") do
-    if MOD_NAMES[m] then parts[#parts + 1] = MOD_NAMES[m] end
-  end
-  local b = BUTTON_NAMES[db.button or "LeftButton"] or "click"
-  if #parts == 0 then return (b:gsub("^%l", string.upper)) end
-  return table.concat(parts, "+") .. "+" .. b
+  return ns.ClickText(db.mod or "ALT", db.button or "LeftButton")
 end
 ns.SelectClickText = ClickText
 

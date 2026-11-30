@@ -203,6 +203,37 @@ function ns.ItemName(id)
   return name
 end
 
+-- Configurable clicks (Hold + click dropdowns): the choices, whether the modifiers down now are
+-- exactly the wanted ones, and the click as text ("Shift+right-click").
+ns.MOD_CHOICES = {
+  { "ALT", "Alt" }, { "CTRL", "Ctrl" }, { "SHIFT", "Shift" },
+  { "ALT-CTRL", "Alt + Ctrl" }, { "ALT-SHIFT", "Alt + Shift" }, { "CTRL-SHIFT", "Ctrl + Shift" },
+  { "NONE", "None" },
+}
+ns.BUTTON_CHOICES = {
+  { "LeftButton", "Left button" }, { "RightButton", "Right button" },
+  { "MiddleButton", "Middle button" }, { "Button4", "Mouse button 4" }, { "Button5", "Mouse button 5" },
+}
+local MOD_NAMES = { ALT = "Alt", CTRL = "Ctrl", SHIFT = "Shift" }
+local BUTTON_NAMES = { LeftButton = "click", RightButton = "right-click", MiddleButton = "middle-click",
+  Button4 = "mouse 4", Button5 = "mouse 5" }
+
+function ns.ModsMatch(want)
+  local alt, ctrl, shift = want:find("ALT") ~= nil, want:find("CTRL") ~= nil, want:find("SHIFT") ~= nil
+  return (IsAltKeyDown() and true or false) == alt and (IsControlKeyDown() and true or false) == ctrl
+    and (IsShiftKeyDown() and true or false) == shift
+end
+
+function ns.ClickText(mod, button)
+  local parts = {}
+  for m in mod:gmatch("[A-Z]+") do
+    if MOD_NAMES[m] then parts[#parts + 1] = MOD_NAMES[m] end
+  end
+  local b = BUTTON_NAMES[button] or "click"
+  if #parts == 0 then return (b:gsub("^%l", string.upper)) end
+  return table.concat(parts, "+") .. "+" .. b
+end
+
 -- Auctionator prices, callerID "TooltipExtras". nil when Auctionator is missing or has no price.
 local CALLER = "TooltipExtras"
 local function API()

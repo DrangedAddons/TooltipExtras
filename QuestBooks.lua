@@ -48,13 +48,53 @@ local MODULE = {
   tip = "On an item that starts a quest, like the Dire Maul class books, Essence of Eranikus and "
     .. "raid boss trophies (Onyxia, Nefarian, Hakkar, Ossirian, C'Thun): what the quest gives you. "
     .. "A single reward also shows as a second tooltip beside it. On an item a quest in your log wants: what you get "
-    .. "for turning that quest in, item rewards and the ones you choose from.",
+    .. "for turning that quest in, item rewards and the ones you choose from. Shift+right-click "
+    .. "(changeable below) puts the reward's link in chat.",
   options = {
     { key = "show", label = "Quest starter items: what the quest gives", default = true },
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
+    { key = "link", label = "Click to link the reward in chat", default = true,
+      tip = "Over an item that shows a reward (these, and Darkmoon cards and decks), the click "
+        .. "below puts the reward's link in chat. Or set a key under Key Bindings > TooltipExtras > "
+        .. "\"Link the hovered item's reward in chat\"." },
+    { key = "linkmod", label = "Hold", default = "SHIFT", choices = ns.MOD_CHOICES },
+    { key = "linkbutton", label = "and click", default = "RightButton", choices = ns.BUTTON_CHOICES },
   },
 }
 ns.AddModule(MODULE)
+
+----------------------------------------------------------------------------------------------
+-- Linking rewards in chat. Each module that shows a reward on an item tooltip adds it with
+-- ns.AddLinkTargets(tooltip, ids); the list is cleared with the tooltip. The click is caught
+-- with GLOBAL_MOUSE_DOWN, so it works wherever the item is (bags, bank, loot, chat links).
+local targets = setmetatable({}, { __mode = "k" }) -- tooltip -> { itemID, ... }
+
+function ns.AddLinkTargets(tooltip, ids)
+  local t = targets[tooltip] or {}
+  targets[tooltip] = t
+  for _, id in ipairs(ids) do
+    local dup = false
+    for _, have in ipairs(t) do dup = dup or have == id end
+    if not dup then t[#t + 1] = id end
+  end
+end
+
+for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+  if tip then
+    pcall(tip.HookScript, tip, "OnTooltipCleared", function(self) targets[self] = nil end)
+  end
+end
+
+local function LinkOn()
+  local db = ns.ModuleDB(MODULE)
+  return db.enabled and db.link ~= false, db
+end
+
+local function LinkClickText()
+  local db = ns.ModuleDB(MODULE)
+  return ns.ClickText(db.linkmod or "SHIFT", db.linkbutton or "RightButton")
+end
+
 
 local companion -- the second tooltip
 local hooked = {}
@@ -63,6 +103,21 @@ local function Companion()
   if not companion then
     companion = CreateFrame("GameTooltip", "TooltipExtrasRewardTooltip", UIParent, "GameTooltipTemplate")
     companion:SetFrameStrata("TOOLTIP")
+    -- the link hint, in a small strip on top of the second tooltip
+    local h = CreateFrame("Frame", nil, companion, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    h:SetPoint("BOTTOMLEFT", companion, "TOPLEFT", 0, -1)
+    h:SetPoint("BOTTOMRIGHT", companion, "TOPRIGHT", 0, -1)
+    h:SetHeight(18)
+    if h.SetBackdrop then
+      h:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      h:SetBackdropColor(0.06, 0.06, 0.07, 0.9)
+      h:SetBackdropBorderColor(0.25, 0.25, 0.28, 1)
+    end
+    h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h.text:SetPoint("LEFT", 6, 0)
+    h.text:SetPoint("RIGHT", -6, 0)
+    h.text:SetJustifyH("LEFT")
+    companion.hint = h
   end
   return companion
 end
@@ -101,6 +156,52 @@ end
 
 -- Item rewards of a quest in your log: fixed { {id, count} }, choices { {id, count} }.
 -- The old reward calls read the selected quest, so select it for the read and put it back.
+-- the tooltip whose rewards a click or key means: a chat link's tooltip under the mouse, else
+-- the mouseover tooltip
+local function HoveredTooltip()
+  if ItemRefTooltip and ItemRefTooltip:IsShown() and targets[ItemRefTooltip] then
+    local ok, over = pcall(ItemRefTooltip.IsMouseOver, ItemRefTooltip)
+    if ok and over then return ItemRefTooltip end
+  end
+  if GameTooltip:IsShown() and targets[GameTooltip] then return GameTooltip end
+end
+
+-- the rewards' links into the open chat box, or a new one; never sent
+local function LinkRewards(tooltip)
+  local ids = tooltip and targets[tooltip]
+  if not ids then return end
+  local links = {}
+  for _, id in ipairs(ids) do
+    local _, link = GetInfo(id)
+    if link then
+      links[#links + 1] = link
+    elseif C_Item and C_Item.RequestLoadItemDataByID then
+      C_Item.RequestLoadItemDataByID(id)
+    end
+  end
+  if #links == 0 then return end
+  local text = table.concat(links, " ")
+  if not (ChatEdit_InsertLink and ChatEdit_InsertLink(text)) and ChatFrame_OpenChat then
+    ChatFrame_OpenChat(text)
+  end
+end
+
+local clicks = CreateFrame("Frame")
+pcall(clicks.RegisterEvent, clicks, "GLOBAL_MOUSE_DOWN")
+clicks:SetScript("OnEvent", function(_, _, button)
+  local on, db = LinkOn()
+  if not on or button ~= (db.linkbutton or "RightButton") or not ns.ModsMatch(db.linkmod or "SHIFT") then
+    return
+  end
+  LinkRewards(HoveredTooltip())
+end)
+
+-- Key binding: link the hovered item's reward
+function TooltipExtras_LinkReward()
+  if LinkOn() then LinkRewards(HoveredTooltip()) end
+end
+BINDING_NAME_TOOLTIPEXTRAS_LINKREWARD = "Link the hovered item's reward in chat"
+
 local function LogRewards(q)
   local fixed, choices = {}, {}
   local C = C_QuestLog
@@ -131,6 +232,13 @@ local function Show(tooltip, reward)
   c:SetOwner(tooltip, "ANCHOR_NONE")
   c:SetItemByID(reward)
   c:Show()
+  ns.AddLinkTargets(tooltip, { reward })
+  if LinkOn() then
+    c.hint.text:SetText("|cffffd100" .. LinkClickText() .. "|r |cffccccccto link in chat|r")
+    c.hint:Show()
+  else
+    c.hint:Hide()
+  end
   Place(tooltip)
   if not hooked[tooltip] then
     hooked[tooltip] = true
@@ -157,10 +265,14 @@ MODULE.OnItem = function(tooltip, id, db)
     tooltip:AddLine("Quest reward: " .. Link(reward), 1, 0.82, 0)
     single, added = reward, true
   end
+  local linkable = {} -- every reward shown, for the link click
   local pick = db.show ~= false and CHOICES[id]
   if pick then
     tooltip:AddLine("Quest reward, choose one of:", 1, 0.82, 0)
-    for _, r in ipairs(pick) do tooltip:AddLine("  " .. Link(r), 1, 1, 1) end
+    for _, r in ipairs(pick) do
+      tooltip:AddLine("  " .. Link(r), 1, 1, 1)
+      linkable[#linkable + 1] = r
+    end
     added = true
   end
 
@@ -172,12 +284,16 @@ MODULE.OnItem = function(tooltip, id, db)
         tooltip:AddLine("Turn in " .. (ns.QuestName and ns.QuestName(q) or ("quest " .. q)) .. " for:", 1, 0.82, 0)
         for _, e in ipairs(fixed) do
           tooltip:AddLine("  " .. Link(e[1]) .. Count(e), 1, 1, 1)
+          linkable[#linkable + 1] = e[1]
           items = items + 1
           if not reward then single = e[1] end
         end
         if #choices > 0 then
           tooltip:AddLine("  |cff808080choose one of:|r")
-          for _, e in ipairs(choices) do tooltip:AddLine("    " .. Link(e[1]) .. Count(e), 1, 1, 1) end
+          for _, e in ipairs(choices) do
+            tooltip:AddLine("    " .. Link(e[1]) .. Count(e), 1, 1, 1)
+            linkable[#linkable + 1] = e[1]
+          end
           items = items + 2 -- a choice is never "the one item"
         end
         added = true
@@ -188,7 +304,12 @@ MODULE.OnItem = function(tooltip, id, db)
 
   -- No HideFor otherwise: OnTooltipCleared already hid it, and another module (Darkmoon cards)
   -- may have shown it for this item.
-  if single then Show(tooltip, single) end
+  if single then
+    Show(tooltip, single) -- the hint sits on top of it
+  elseif #linkable > 0 and (tooltip == GameTooltip or tooltip == ItemRefTooltip) then
+    ns.AddLinkTargets(tooltip, linkable)
+    if LinkOn() then tooltip:AddLine(LinkClickText() .. " to link these in chat", 0.6, 0.6, 0.6) end
+  end
   return added
 end
 
