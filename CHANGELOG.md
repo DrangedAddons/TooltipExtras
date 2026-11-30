@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.54.0
+- **Skip the bind prompt** (new module, under Other): the scourgestone option moves here out of Argent Dawn, and **Skin of Shadow** joins it. Looting either in a group no longer asks you to confirm it binds to you. One tick box each, both on by default.
+
 ## 0.53.0
 - **Link rewards in chat** (Quest rewards module): over an item that shows a reward (Dire Maul books, Essence of Eranikus, raid trophies, hand-in items, Darkmoon cards and decks), **Shift + right-click** puts the reward's link in chat. Rewards you choose from are all linked. It goes into the open chat box, or opens one; nothing is sent. A strip on top of the second tooltip shows the click; with no second tooltip, a grey line under the rewards does.
 - The click can be changed under Quest rewards (+): **Hold** and **and click**, like Bag item totals. There's a key binding too: Key Bindings > TooltipExtras > **Link the hovered item's reward in chat**.
