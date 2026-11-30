@@ -15,7 +15,15 @@ local category
 local checks = {}
 
 local choiceRows
+local catCounts = {} -- { text = FontString, list = { module, ... } } per category heading
 local function Refresh()
+  for _, c in ipairs(catCounts) do
+    local off = 0
+    for _, m in ipairs(c.list) do
+      if not ns.ModuleDB(m).enabled then off = off + 1 end
+    end
+    c.text:SetText(#c.list .. (#c.list == 1 and " module" or " modules") .. (off > 0 and (", " .. off .. " off") or ""))
+  end
   for _, f in ipairs(choiceRows or {}) do
     local on = not f.enabledIf or f.enabledIf()
     f.dd:Refresh()
@@ -179,6 +187,14 @@ local function Heading(text, note, small)
   return h
 end
 
+-- Which categories are open (GeneralDB().openCats[key] = true). Closed by default, so the page
+-- starts as a short list of headings.
+local function OpenCats()
+  local g = ns.GeneralDB()
+  g.openCats = type(g.openCats) == "table" and g.openCats or {}
+  return g.openCats
+end
+
 local function Expanded()
   local g = ns.GeneralDB()
   g.expanded = type(g.expanded) == "table" and g.expanded or {}
@@ -202,21 +218,47 @@ local columns = { {}, {} }
 local columnTop
 
 local function Layout()
-  local open = Expanded()
+  local open, cats = Expanded(), OpenCats()
   local lowest = columnTop or 0
   for c, rows in ipairs(columns) do
     local x, y = COLUMN_X[c], columnTop
     for _, row in ipairs(rows) do
       local w = row.widget
-      if row.kind == "heading" then
+      if row.cat and not cats[row.cat] then
+        -- inside a closed category: hidden
+        w:Hide()
+        if w.note then w.note:Hide() end
+        if row.expander then row.expander:Hide() end
+      elseif row.toggle then -- a category heading: +/- then the name and its module count
+        local isOpen = cats[row.toggle.key]
+        if row.gap then y = y - (isOpen and 12 or 4) end
+        row.toggle:ClearAllPoints()
+        row.toggle:SetPoint("TOPLEFT", x, y - 4)
+        row.toggle:SetNormalTexture(isOpen and "Interface\\Buttons\\UI-MinusButton-Up"
+          or "Interface\\Buttons\\UI-PlusButton-Up")
+        w:ClearAllPoints()
+        w:SetPoint("TOPLEFT", x + EXPAND_W, y)
+        local h = w:GetStringHeight() + 10
+        if w.note then
+          w.note:SetShown(isOpen and true or false)
+          if isOpen then h = h + 4 + w.note:GetStringHeight() end
+        end
+        y = y - math.ceil(h)
+      elseif row.kind == "heading" then
+        w:Show()
         if row.gap then y = y - (row.small and 6 or 12) end
         w:ClearAllPoints()
-        w:SetPoint("TOPLEFT", x, y)
+        w:SetPoint("TOPLEFT", x + EXPAND_W, y)
         -- measured, so a note that wraps to two lines pushes the rows down
         local h = w:GetStringHeight() + (row.small and 6 or 10)
-        if w.note then h = h + 4 + w.note:GetStringHeight() end
+        if w.note then
+          w.note:Show()
+          h = h + 4 + w.note:GetStringHeight()
+        end
         y = y - math.ceil(h)
       elseif row.kind == "module" then
+        w:Show()
+        if row.expander then row.expander:Show() end
         local isOpen = open[row.module.key]
         w:ClearAllPoints()
         w:SetPoint("TOPLEFT", x + EXPAND_W, y)
@@ -253,7 +295,7 @@ local function Build()
   title:SetText("TooltipExtras |cff999999v" .. ((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)(ADDON, "Version") or "") .. "|r")
   local sub = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-  sub:SetText("Profit lines on item tooltips, with prices from Auctionator. Hover a box for what it adds; + shows its parts.")
+  sub:SetText("Profit lines on item tooltips, with prices from Auctionator. Click a heading to open it; hover a box for what it adds; + shows its parts.")
 
   -- beside the title: the minimap button (on by default)
   local mini = Check("Show minimap button",
@@ -297,15 +339,35 @@ local function Build()
         return a.label < b.label
       end)
       local rows = columns[cat[4]]
-      rows[#rows + 1] = { kind = "heading", widget = Heading(cat[2], cat[3]), gap = #rows > 0 }
+      -- the heading opens and closes the category: +/- on its left, the whole line clickable
+      local head = Heading(cat[2], cat[3])
+      local count = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+      count:SetPoint("BOTTOMLEFT", head, "BOTTOMRIGHT", 8, 2)
+      catCounts[#catCounts + 1] = { text = count, list = list }
+      local key = cat[1]
+      local function Toggle()
+        local cats = OpenCats()
+        cats[key] = not cats[key] or nil
+        Layout()
+      end
+      local toggle = CreateFrame("Button", nil, panel)
+      toggle:SetSize(14, 14)
+      toggle:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+      toggle:SetScript("OnClick", Toggle)
+      toggle.key = key
+      local hit = CreateFrame("Button", nil, panel)
+      hit:SetPoint("TOPLEFT", head, "TOPLEFT", 0, 2)
+      hit:SetPoint("BOTTOMRIGHT", count, "BOTTOMRIGHT", 0, -2)
+      hit:SetScript("OnClick", Toggle)
+      rows[#rows + 1] = { kind = "heading", widget = head, gap = #rows > 0, toggle = toggle }
       local group
       for _, m in ipairs(list) do
         if m.subcategory and m.subcategory ~= group then
           group = m.subcategory
-          rows[#rows + 1] = { kind = "heading", small = true, gap = true,
+          rows[#rows + 1] = { kind = "heading", small = true, gap = true, cat = cat[1],
             widget = Heading(group, m.subnote, true) }
         end
-        local row = { kind = "module", module = m }
+        local row = { kind = "module", module = m, cat = cat[1] }
         row.widget = Check(m.label, m.tip,
           function() return ns.ModuleDB(m).enabled end,
           function(v) ns.ModuleDB(m).enabled = v end, true)
@@ -342,7 +404,7 @@ local function Build()
               function(v) ns.ModuleDB(m)[o.key] = v end, false,
               function() return ns.ModuleDB(m).enabled end)
           end
-          rows[#rows + 1] = { kind = "option", module = m, widget = widget }
+          rows[#rows + 1] = { kind = "option", module = m, widget = widget, cat = cat[1] }
         end
       end
     end

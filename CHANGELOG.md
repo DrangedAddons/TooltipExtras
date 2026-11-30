@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.56.0
+- Settings: each category (Professions, Events, Quests, Reputation, Classes, Other) opens and closes with the +/- beside it or a click on its name. They start closed, so the page is a short list; each heading shows how many modules it holds and how many are off. Which are open is remembered.
+
 ## 0.55.0
 - Settings: the Hold + click dropdowns (Bag item totals, Quest rewards' link) are now one bind button, like the game's key bindings. Click it, then click it again holding the modifiers you want, or press a key with them; Escape cancels. A plain left or right click is refused, since it would also use the item. A key works over the hovered item. Your old Hold and click choices carry over.
 
