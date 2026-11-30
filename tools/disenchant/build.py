@@ -205,6 +205,12 @@ def main():
                 if (kind, q, key) not in seen:
                     print("%s %s %s: Forever has %d items (%d disenchants) the table has no row for"
                           % (kind, q, key, g["n"], g["de"]))
+    # A row's chances are one roll, so they must add to 100 (the source table had three green
+    # weapon rows at 102%).
+    for r in rows:
+        tot = sum(m[1] for m in r["mats"])
+        if abs(tot - 100) > 0.001:
+            print("%s %d %d-%d: chances add to %s%%, not 100" % (r["kind"], r["quality"], r["lo"], r["hi"], num(tot)))
     # The blue 56+ Nexus Crystal chance is too small for the rows above to check.
     nexus = shard = 0
     for kind in ("armor", "weapon"):

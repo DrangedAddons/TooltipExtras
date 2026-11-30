@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.2
+- Disenchant: green weapons of item level 51-65 showed chances adding to 102% (75% essence, 22% dust, 5% shard). Dust is now 20%, so every row adds to 100%. Wowhead Forever's counts back the 75/20 split.
+- tools/disenchant/build.py flags any row whose chances don't add to 100.
+
 ## 0.51.1
 - Disenchant: chances that aren't whole numbers show two decimals. A blue of item level 56+ read "100%" Large Brilliant Shard next to its 0.13% Nexus Crystal; the shard chance is 99.87% and now shows that.
 
