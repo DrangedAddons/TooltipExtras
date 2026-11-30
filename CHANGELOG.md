@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.56.1
+- Settings: an open category sits in a box, with its modules indented inside it, so it's clear where one category ends and the next begins. The line under the title is shorter so it no longer runs off the page.
+
 ## 0.56.0
 - Settings: each category (Professions, Events, Quests, Reputation, Classes, Other) opens and closes with the +/- beside it or a click on its name. They start closed, so the page is a short list; each heading shows how many modules it holds and how many are off. Which are open is remembered.
 

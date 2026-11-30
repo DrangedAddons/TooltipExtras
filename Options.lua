@@ -212,6 +212,7 @@ local CATEGORIES = {
 }
 local COLUMN_X = { 16, 340 }
 local EXPAND_W = 18 -- room for the +/- left of a module's tick box
+local INDENT = 10   -- extra indent for everything inside an open category's box
 
 -- Per column, the rows in order: { kind = "heading" | "module" | "option", widget, module }
 local columns = { {}, {} }
@@ -222,6 +223,17 @@ local function Layout()
   local lowest = columnTop or 0
   for c, rows in ipairs(columns) do
     local x, y = COLUMN_X[c], columnTop
+    -- an open category sits in a box from its heading to its last row
+    local box, boxTop
+    local function CloseBox()
+      if not box then return end
+      box:ClearAllPoints()
+      box:SetPoint("TOPLEFT", panel, "TOPLEFT", x - 6, boxTop)
+      box:SetPoint("BOTTOMRIGHT", panel, "TOPLEFT", x + COLUMN_W - 6, y - 2)
+      box:Show()
+      box = nil
+      y = y - 6
+    end
     for _, row in ipairs(rows) do
       local w = row.widget
       if row.cat and not cats[row.cat] then
@@ -230,8 +242,10 @@ local function Layout()
         if w.note then w.note:Hide() end
         if row.expander then row.expander:Hide() end
       elseif row.toggle then -- a category heading: +/- then the name and its module count
+        CloseBox()
         local isOpen = cats[row.toggle.key]
-        if row.gap then y = y - (isOpen and 12 or 4) end
+        if row.gap then y = y - (isOpen and 8 or 4) end
+        if isOpen then box, boxTop = row.box, y + 4 else row.box:Hide() end
         row.toggle:ClearAllPoints()
         row.toggle:SetPoint("TOPLEFT", x, y - 4)
         row.toggle:SetNormalTexture(isOpen and "Interface\\Buttons\\UI-MinusButton-Up"
@@ -248,7 +262,7 @@ local function Layout()
         w:Show()
         if row.gap then y = y - (row.small and 6 or 12) end
         w:ClearAllPoints()
-        w:SetPoint("TOPLEFT", x + EXPAND_W, y)
+        w:SetPoint("TOPLEFT", x + EXPAND_W + INDENT, y)
         -- measured, so a note that wraps to two lines pushes the rows down
         local h = w:GetStringHeight() + (row.small and 6 or 10)
         if w.note then
@@ -261,7 +275,7 @@ local function Layout()
         if row.expander then row.expander:Show() end
         local isOpen = open[row.module.key]
         w:ClearAllPoints()
-        w:SetPoint("TOPLEFT", x + EXPAND_W, y)
+        w:SetPoint("TOPLEFT", x + EXPAND_W + INDENT, y)
         if row.expander then
           row.expander:ClearAllPoints()
           row.expander:SetPoint("RIGHT", w, "LEFT", -2, 0)
@@ -272,7 +286,7 @@ local function Layout()
       else -- option
         if open[row.module.key] then
           w:ClearAllPoints()
-          w:SetPoint("TOPLEFT", x + EXPAND_W + 24, y)
+          w:SetPoint("TOPLEFT", x + EXPAND_W + INDENT + 24, y)
           w:Show()
           y = y - 26
         else
@@ -280,6 +294,7 @@ local function Layout()
         end
       end
     end
+    CloseBox()
     if y < lowest then lowest = y end
   end
   -- as tall as the longer column, so the area scrolls just far enough to show its last row
@@ -295,7 +310,7 @@ local function Build()
   title:SetText("TooltipExtras |cff999999v" .. ((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)(ADDON, "Version") or "") .. "|r")
   local sub = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-  sub:SetText("Profit lines on item tooltips, with prices from Auctionator. Click a heading to open it; hover a box for what it adds; + shows its parts.")
+  sub:SetText("Profit lines on item tooltips, priced by Auctionator. Click a heading to open it; hover anything for what it does.")
 
   -- beside the title: the minimap button (on by default)
   local mini = Check("Show minimap button",
@@ -359,7 +374,15 @@ local function Build()
       hit:SetPoint("TOPLEFT", head, "TOPLEFT", 0, 2)
       hit:SetPoint("BOTTOMRIGHT", count, "BOTTOMRIGHT", 0, -2)
       hit:SetScript("OnClick", Toggle)
-      rows[#rows + 1] = { kind = "heading", widget = head, gap = #rows > 0, toggle = toggle }
+      local box = CreateFrame("Frame", nil, panel, BackdropTemplateMixin and "BackdropTemplate" or nil)
+      box:SetFrameLevel(panel:GetFrameLevel())
+      if box.SetBackdrop then
+        box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        box:SetBackdropColor(1, 1, 1, 0.04)
+        box:SetBackdropBorderColor(0.35, 0.35, 0.38, 0.9)
+      end
+      box:Hide()
+      rows[#rows + 1] = { kind = "heading", widget = head, gap = #rows > 0, toggle = toggle, box = box }
       local group
       for _, m in ipairs(list) do
         if m.subcategory and m.subcategory ~= group then
