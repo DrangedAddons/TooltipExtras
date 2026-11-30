@@ -295,6 +295,76 @@ local function SaygeTooltip(tooltip)
   return true
 end
 
+----------------------------------------------------------------------------------------------
+-- Darkmoon cards: on any card, what the other seven of its set cost at Auctionator prices, the
+-- ones you still need (bags and bank, this character), the deck and the trinket the deck's quest
+-- gives, and the trinket beside the tooltip. IDs from Wowhead's Forever pages (2026-11-30).
+-- Forever has two IDs per deck (the original and one from 1.60.1); the cheaper price is used.
+local SETS = {
+  { name = "Beasts", cards = { 19227, 19230, 19231, 19232, 19233, 19234, 19235, 19236 },
+    decks = { 19228, 235278 }, trinket = 19288 },
+  { name = "Elementals", cards = { 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275 },
+    decks = { 19267, 235276 }, trinket = 19289 },
+  { name = "Warlords", cards = { 19258, 19259, 19260, 19261, 19262, 19263, 19264, 19265 },
+    decks = { 19257, 235277 }, trinket = 19287 },
+  { name = "Portals", cards = { 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284 },
+    decks = { 19277, 235275 }, trinket = 19290 },
+}
+local SET_OF = {}
+for _, s in ipairs(SETS) do
+  for _, id in ipairs(s.cards) do SET_OF[id] = s end
+end
+
+local function Digits(v) return v and v >= 10000 and #tostring(math.floor(v / 10000)) or 0 end
+
+local function CardTooltip(tooltip, id)
+  local set = SET_OF[id]
+  local get = C_Item and C_Item.GetItemCount or GetItemCount
+  -- the other seven: all of them, and the ones you don't have
+  local all, need, nNeed, unpriced = 0, 0, 0, 0
+  for _, c in ipairs(set.cards) do
+    if c ~= id then
+      local p = ns.Price(c)
+      local have = get and (get(c, true) or 0) > 0
+      if p then all = all + p else unpriced = unpriced + 1 end
+      if not have then
+        nNeed = nNeed + 1
+        if p then need = need + p end
+      end
+    end
+  end
+  local deck
+  for _, d in ipairs(set.decks) do
+    local p = ns.Price(d)
+    if p and (not deck or p < deck) then deck = p end
+  end
+  local trinket = ns.Price(set.trinket)
+
+  local gold = math.max(Digits(all), Digits(deck), Digits(trinket))
+  local note = unpriced > 0 and (" |cff808080(" .. unpriced .. " not priced)|r") or ""
+  tooltip:AddLine(" ")
+  ns.MoneyHeader(tooltip, set.name .. " Deck", { "price" }, { gold }, 1, 0.82, 0)
+  ns.MoneyLine(tooltip, "Other 7 cards" .. note, { all }, { gold }, 1, 1, 1, 1, 1, 1)
+  if nNeed < 7 then
+    if nNeed == 0 then
+      tooltip:AddLine("You have the other 7", 0.2, 1, 0.2)
+    else
+      ns.MoneyLine(tooltip, "The " .. nNeed .. " you don't have", { need }, { gold }, 1, 1, 1, 1, 1, 1)
+    end
+  end
+  local function Line(text, p)
+    if p then
+      ns.MoneyLine(tooltip, text, { p }, { gold }, 1, 1, 1, 1, 1, 1)
+    else
+      tooltip:AddDoubleLine(text, "no price", 1, 1, 1, 0.5, 0.5, 0.5)
+    end
+  end
+  Line("Deck, made", deck)
+  Line(ns.ItemName(set.trinket) or "Trinket", trinket)
+  if ns.ShowCompanion then ns.ShowCompanion(tooltip, set.trinket) end
+  return true
+end
+
 ns.AddModule({
   key = "darkmoon",
   category = "events",
@@ -303,7 +373,8 @@ ns.AddModule({
     .. "costs to complete, best value per ticket first, then the best hand-in at each of the other three. Hand-ins you can craft "
     .. "are tagged, and use the material cost when crafting is cheaper than buying them made. "
     .. "At the ticket vendor, items show the cheapest quests for the tickets you're short. "
-    .. "Sayge shows which answers give which buff.",
+    .. "Sayge shows which answers give which buff. On a Darkmoon card: what the rest of its set, "
+    .. "the deck and the trinket cost, with the trinket beside the tooltip.",
   options = {
     { key = "quests", label = "Turn-in NPCs: their quests", default = true,
       tip = "Each turn-in NPC's hand-ins with per-ticket and total cost, best value first." },
@@ -313,8 +384,12 @@ ns.AddModule({
       tip = "At Gelvas Grimegate, the cheapest quests for the tickets you're short." },
     { key = "sayge", label = "Sayge's fortunes", default = true,
       tip = "Which two answers give each +10% buff." },
+    { key = "cards", label = "Darkmoon cards: set, deck and trinket prices", default = true,
+      tip = "On a card: what the other seven of its set cost (and the ones you don't have), the "
+        .. "deck and the trinket it turns into, with the trinket shown beside the tooltip." },
   },
   OnItem = function(tooltip, id, db)
+    if SET_OF[id] and db.cards ~= false then return CardTooltip(tooltip, id) end
     if db.vendor == false then return false end
     local price, ticketID = MerchantTicketPrice(id)
     if not price then return false end

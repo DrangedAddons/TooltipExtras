@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.0
+- **Darkmoon cards** (Darkmoon Faire module, new option, on by default): on any card of the Beasts, Elementals, Warlords or Portals set, the Auctionator price of the other 7 cards, of the ones you don't have (bags and bank, this character), of the deck and of the trinket it turns into (Blue Dragon, Maelstrom, Heroism, Twisting Nether). The trinket's tooltip shows beside it.
+- Quest rewards: a Darkmoon deck shows its trinket, with the trinket's tooltip beside it.
+
 ## 0.51.2
 - Disenchant: green weapons of item level 51-65 showed chances adding to 102% (75% essence, 22% dust, 5% shard). Dust is now 20%, so every row adds to 100%. Wowhead Forever's counts back the 75/20 split.
 - tools/disenchant/build.py flags any row whose chances don't add to 100.

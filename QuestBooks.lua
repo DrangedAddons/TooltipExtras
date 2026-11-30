@@ -20,6 +20,12 @@ local REWARDS = {
   [18363] = 18471, -- Frost Shock and You (Shaman, 7505)
   [18364] = 18470, -- The Emerald Dream (Druid, 7506)
   [10454] = 10455, -- Essence of Eranikus -> Chained Essence of Eranikus (3373)
+  -- Darkmoon decks -> their trinket. Forever has two IDs per deck (the original and one added
+  -- in 1.60.1); both start the deck's quest.
+  [19228] = 19288, [235278] = 19288, -- Beasts Deck -> Darkmoon Card: Blue Dragon
+  [19267] = 19289, [235276] = 19289, -- Elementals Deck -> Darkmoon Card: Maelstrom
+  [19257] = 19287, [235277] = 19287, -- Warlords Deck -> Darkmoon Card: Heroism
+  [19277] = 19290, [235275] = 19290, -- Portals Deck -> Darkmoon Card: Twisting Nether
 }
 
 -- Trophies whose quest (or its follow-up) lets you choose one of several items.
@@ -129,12 +135,16 @@ local function Show(tooltip, reward)
   if not hooked[tooltip] then
     hooked[tooltip] = true
     tooltip:HookScript("OnHide", HideFor)
+    -- a new item on the same tooltip: hidden until a module shows it again
+    pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", HideFor)
     -- the first tooltip grows after this runs (more lines): place again once it has
     tooltip:HookScript("OnSizeChanged", function(self)
       if companion and companion.owner == self and companion:IsShown() then Place(self) end
     end)
   end
 end
+
+ns.ShowCompanion = Show -- (tooltip, itemID): another item's tooltip beside this one
 
 local function Count(e) return e[2] > 1 and (" x" .. e[2]) or "" end
 
@@ -176,7 +186,9 @@ MODULE.OnItem = function(tooltip, id, db)
     if items ~= 1 and not reward then single = nil end
   end
 
-  if single then Show(tooltip, single) else HideFor(tooltip) end
+  -- No HideFor otherwise: OnTooltipCleared already hid it, and another module (Darkmoon cards)
+  -- may have shown it for this item.
+  if single then Show(tooltip, single) end
   return added
 end
 
