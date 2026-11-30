@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.2
+- Fixed: "attempt to compare local 'width' (a secret number value)" from Money.lua when hovering items in combat. The rep bar sized its fill from the tooltip's width, and a frame's size is secret in combat; the bar's overlay is reused for other tooltip lines (like the disenchant lines on a green), so the error came up there too. The bar now fills itself (status bars), and nothing reads a size.
+- Quest rewards: the second tooltip's left-or-right check can't hit the same error in combat.
+
 ## 0.48.1
 - Argent Dawn scourgestones: the stones under the rep bar are a table with lined-up columns, on the stones and on the Duke. **Have**, then one column per standing above yours (Revered, Exalted...) with how many more of that stone it takes once all your stones are in. A standing your stones already reach says "done". The more stones you get, the lower each column.
 

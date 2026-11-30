@@ -72,10 +72,11 @@ end
 local function Place(tooltip)
   local c = companion
   c:ClearAllPoints()
-  local right = tooltip:GetRight() or 0
-  local width = c:GetWidth() or 0
-  local screen = UIParent:GetRight() or GetScreenWidth()
-  if right + width + 4 > screen then
+  -- sizes can be secret in combat, and comparing them errors there: default to the right
+  local ok, flip = pcall(function()
+    return (tooltip:GetRight() or 0) + (c:GetWidth() or 0) + 4 > (UIParent:GetRight() or GetScreenWidth())
+  end)
+  if ok and flip then
     c:SetPoint("TOPRIGHT", tooltip, "TOPLEFT", -2, 0)
   else
     c:SetPoint("TOPLEFT", tooltip, "TOPRIGHT", 2, 0)
