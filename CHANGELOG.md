@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.52.3
+- Darkmoon cards: cards you have are greyed out with a tick and "(have)" instead of green, so green doesn't read as a good price.
+
 ## 0.52.2
 - Quest items: an item no quest uses but with a Use of its own (Darkmoon cards combine into a deck, containers open) no longer says "No quest in your log uses this / probably a leftover". In the keep window it sits under Other items.
 

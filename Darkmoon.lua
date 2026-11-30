@@ -356,7 +356,9 @@ local function CardTooltip(tooltip, id)
   tooltip:AddLine(" ")
   ns.MoneyHeader(tooltip, set.name .. " Deck", { "price" }, { gold }, 1, 0.82, 0)
   for _, r in ipairs(rows) do
-    if r[3] then Line(TICK .. r[1], r[2], 0.2, 1, 0.2) else Line(r[1], r[2]) end
+    -- yours: ticked, "(have)", greyed out since there's nothing to buy (green would read as
+    -- "good price")
+    if r[3] then Line(TICK .. r[1] .. "  (have)", r[2], 0.55, 0.55, 0.55) else Line(r[1], r[2]) end
   end
   local note = unpriced > 0 and (" |cff808080(" .. unpriced .. " not priced)|r") or ""
   Line("Total" .. note, all, 1, 0.82, 0)
