@@ -205,22 +205,38 @@ local SEAL = {
 }
 ns.AddModule(SEAL)
 
-SEAL.OnItem = function(tooltip, id)
-  if not IS_SEAL_PART[id] then return false end
-  local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
-    and C_QuestLog.IsQuestFlaggedCompleted(SEAL_QUEST)
-  if done then return false end
+local SEAL_BOSSES = { [9196] = 12336, [9237] = 12335, [9568] = 12337 } -- npc -> its gem
+
+-- the checklist; mark = the gem to point at (a boss's own), shown in yellow while still needed
+local function SealChecklist(tooltip, mark)
+  if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(SEAL_QUEST) then
+    return false
+  end
   local get = C_Item and C_Item.GetItemCount or GetItemCount
   tooltip:AddLine(" ")
   tooltip:AddLine("Seal of Ascension", 1, 0.82, 0)
   for _, p in ipairs(SEAL_PARTS) do
     local name = ns.ItemName(p[1]) or p[2]
     if get and (get(p[1], true) or 0) > 0 then
-      tooltip:AddLine("  |TInterface\RaidFrame\ReadyCheck-Ready:0|t " .. name, 0.2, 1, 0.2)
+      tooltip:AddLine("  |TInterface\\RaidFrame\\ReadyCheck-Ready:0|t " .. name, 0.2, 1, 0.2)
+    elseif p[1] == mark then
+      tooltip:AddDoubleLine("  |TInterface\\RaidFrame\\ReadyCheck-NotReady:0|t " .. name, "drops here",
+        1, 0.82, 0, 1, 0.82, 0)
     else
-      tooltip:AddDoubleLine("  |TInterface\RaidFrame\ReadyCheck-NotReady:0|t " .. name, p[3],
+      tooltip:AddDoubleLine("  |TInterface\\RaidFrame\\ReadyCheck-NotReady:0|t " .. name, p[3],
         1, 1, 1, 0.6, 0.6, 0.6)
     end
   end
   return true
+end
+
+SEAL.OnItem = function(tooltip, id)
+  if not IS_SEAL_PART[id] then return false end
+  return SealChecklist(tooltip)
+end
+
+SEAL.OnUnit = function(tooltip, npcID)
+  local gem = SEAL_BOSSES[npcID]
+  if not gem then return false end
+  return SealChecklist(tooltip, gem)
 end

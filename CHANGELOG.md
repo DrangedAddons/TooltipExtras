@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.51.0
+- Seal of Ascension: the checklist also shows when you hover Highlord Omokk, War Master Voone or Overlord Wyrmthalak in Lower Blackrock Spire, with that boss's gem marked "drops here" while you still need it.
+
 ## 0.50.0
 - **Seal of Ascension** (new, under Quests): on the Unadorned Seal of Ascension and the three gems, a checklist of the Upper Blackrock Spire key's parts. The ones you have (bags and bank, this character only) are green with a tick; the ones you still need show the Lower Blackrock Spire boss that drops them: Gemstone of Spirestone from Highlord Omokk, Gemstone of Smolderthorn from War Master Voone, Gemstone of Bloodaxe from Overlord Wyrmthalak. Gone once Seal of Ascension is done.
 
