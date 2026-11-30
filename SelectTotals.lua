@@ -29,19 +29,16 @@ local MODULE = {
   category = "other",
   label = "Bag item totals",
   tip = "Alt+click items in your bags or bank to mark them, or Alt+click and drag over several "
-    .. "(the click can be changed below, and there's a key binding too). "
+    .. "(the click can be changed below, to another click or a key). "
     .. "A window adds up what they're worth: "
     .. "vendored, auctioned, disenchanted, and each sold its best way.",
   options = {
     { key = "select", label = "Click bag and bank items to total them", default = true },
-    { key = "mod", label = "Hold", default = "ALT",
-      tip = "The key to hold while clicking. \"None\" with Left or Right click also uses or picks "
-        .. "up the item, so pick a modifier or another mouse button for those.",
-      choices = ns.MOD_CHOICES },
-    { key = "button", label = "and click", default = "LeftButton",
-      tip = "The mouse button. Or set a key under Key Bindings > TooltipExtras > "
-        .. "\"Bag totals: add or remove hovered item\" and press it over an item.",
-      choices = ns.BUTTON_CHOICES },
+    { key = "click", label = "Click", bind = true, action = "TOOLTIPEXTRAS_TOTALS", default = "ALT-LeftButton",
+      migrate = function(db) return ns.BindFromOld(db.mod, db.button) end,
+      tip = "Click the button, then click it again holding the modifiers you want (left or right "
+        .. "click needs one, or it would also use the item), or press a key with them, to press "
+        .. "over an item instead. Escape cancels." },
   },
 }
 ns.AddModule(MODULE)
@@ -59,16 +56,19 @@ local function Enabled()
   return db.enabled and db.select ~= false
 end
 
--- The click that marks items (Hold + click options): its mouse button, and whether exactly its
--- modifiers are down now.
-local function ClickButton() return ns.ModuleDB(MODULE).button or "LeftButton" end
+-- The combo that marks items (the Click option): a mouse click, or a key (ns.ApplyKeyBind)
+local function Bind() return ns.ModuleDB(MODULE).click or "ALT-LeftButton" end
 
-local function ModsMatch() return ns.ModsMatch(ns.ModuleDB(MODULE).mod or "ALT") end
+-- the mouse button of a click combo, nil for a key
+local function ClickButton()
+  local isMouse, key = ns.BindIsMouse(Bind())
+  return isMouse and key or nil
+end
 
--- "Alt+click", "Ctrl+Shift+mouse 4", "Middle-click"
+-- "Alt+click", "Ctrl+Shift+mouse 4", "Ctrl+R" (then "over")
 local function ClickText()
-  local db = ns.ModuleDB(MODULE)
-  return ns.ClickText(db.mod or "ALT", db.button or "LeftButton")
+  local v = Bind()
+  return ns.BindText(v) .. (ns.BindIsMouse(v) and "" or " over")
 end
 ns.SelectClickText = ClickText
 
@@ -208,7 +208,7 @@ local function MouseOver()
 end
 
 painter:SetScript("OnUpdate", function()
-  if not painting or not IsMouseButtonDown(ClickButton()) then
+  if not painting or not ClickButton() or not IsMouseButtonDown(ClickButton()) then
     StopPainting()
     return
   end
@@ -228,7 +228,7 @@ painter:SetScript("OnEvent", function()
 end)
 
 local function OnMouseDown(btn, mouse)
-  if not Enabled() or mouse ~= ClickButton() or not ModsMatch() then return end
+  if not Enabled() or not ns.BindClickMatches(Bind(), mouse) then return end
   -- Auctionator's selling tab takes Alt+click on bag items while the auction house is open.
   if IsAltKeyDown() and AuctionHouseFrame and AuctionHouseFrame:IsShown() then return end
   local key, entry = EntryOf(btn)
@@ -588,6 +588,7 @@ end
 local hooker = CreateFrame("Frame")
 hooker:RegisterEvent("PLAYER_LOGIN")
 hooker:SetScript("OnEvent", function()
+  ns.ApplyKeyBind("TOOLTIPEXTRAS_TOTALS", Bind())
   if EUI_Bags and EUI_Bags.RegisterItemOverlayIcon then
     pcall(EUI_Bags.RegisterItemOverlayIcon, "TooltipExtras_Select", Paint)
   end

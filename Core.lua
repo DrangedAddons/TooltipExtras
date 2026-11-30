@@ -25,7 +25,9 @@ local function ModuleDB(m)
   for _, o in ipairs(m.options or {}) do
     if db[o.key] == nil then
       -- tick boxes are true/false; a choice (o.choices) keeps its default value
-      if o.choices then db[o.key] = o.default else db[o.key] = o.default and true or false end
+      -- a bind can come from older settings first (o.migrate(db))
+      if o.bind then db[o.key] = (o.migrate and o.migrate(db)) or o.default
+      elseif o.choices then db[o.key] = o.default else db[o.key] = o.default and true or false end
     end
   end
   return db
@@ -203,35 +205,87 @@ function ns.ItemName(id)
   return name
 end
 
--- Configurable clicks (Hold + click dropdowns): the choices, whether the modifiers down now are
--- exactly the wanted ones, and the click as text ("Shift+right-click").
-ns.MOD_CHOICES = {
-  { "ALT", "Alt" }, { "CTRL", "Ctrl" }, { "SHIFT", "Shift" },
-  { "ALT-CTRL", "Alt + Ctrl" }, { "ALT-SHIFT", "Alt + Shift" }, { "CTRL-SHIFT", "Ctrl + Shift" },
-  { "NONE", "None" },
-}
-ns.BUTTON_CHOICES = {
-  { "LeftButton", "Left button" }, { "RightButton", "Right button" },
-  { "MiddleButton", "Middle button" }, { "Button4", "Mouse button 4" }, { "Button5", "Mouse button 5" },
-}
-local MOD_NAMES = { ALT = "Alt", CTRL = "Ctrl", SHIFT = "Shift" }
-local BUTTON_NAMES = { LeftButton = "click", RightButton = "right-click", MiddleButton = "middle-click",
+-- Bind options (o.bind): a combo set with a bind button in the settings, stored as the game
+-- writes bindings: modifiers in the order ALT-CTRL-SHIFT-, then a mouse button (LeftButton,
+-- RightButton, MiddleButton, Button4, Button5) or a key ("SHIFT-RightButton", "CTRL-R").
+-- A mouse combo is a click on the item; a key combo is bound with SetOverrideBinding to the
+-- action's Bindings.xml entry (ns.ApplyKeyBind).
+local MOUSE = { LeftButton = "click", RightButton = "right-click", MiddleButton = "middle-click",
   Button4 = "mouse 4", Button5 = "mouse 5" }
+local MOD_NAMES = { ALT = "Alt", CTRL = "Ctrl", SHIFT = "Shift" }
 
-function ns.ModsMatch(want)
-  local alt, ctrl, shift = want:find("ALT") ~= nil, want:find("CTRL") ~= nil, want:find("SHIFT") ~= nil
-  return (IsAltKeyDown() and true or false) == alt and (IsControlKeyDown() and true or false) == ctrl
-    and (IsShiftKeyDown() and true or false) == shift
+-- "ALT-SHIFT-R" -> { ALT = true, SHIFT = true }, "R". Handles the minus key ("CTRL--").
+function ns.SplitBind(value)
+  local mods, rest = {}, value or ""
+  while true do
+    local m, tail = rest:match("^(%u+)%-(.+)$")
+    if m and MOD_NAMES[m] then mods[m], rest = true, tail else break end
+  end
+  return mods, rest
 end
 
-function ns.ClickText(mod, button)
+function ns.BindIsMouse(value)
+  local _, key = ns.SplitBind(value)
+  return MOUSE[key] ~= nil, key
+end
+
+-- whether exactly the combo's modifiers are down now
+function ns.BindModsDown(value)
+  local mods = ns.SplitBind(value)
+  return (IsAltKeyDown() and true or false) == (mods.ALT or false)
+    and (IsControlKeyDown() and true or false) == (mods.CTRL or false)
+    and (IsShiftKeyDown() and true or false) == (mods.SHIFT or false)
+end
+
+-- a mouse press `button` matches the combo
+function ns.BindClickMatches(value, button)
+  local isMouse, key = ns.BindIsMouse(value)
+  return isMouse and key == button and ns.BindModsDown(value)
+end
+
+-- "Shift+right-click", "Ctrl+R", "Middle-click"
+function ns.BindText(value)
+  local mods, key = ns.SplitBind(value)
   local parts = {}
-  for m in mod:gmatch("[A-Z]+") do
-    if MOD_NAMES[m] then parts[#parts + 1] = MOD_NAMES[m] end
+  for _, m in ipairs({ "ALT", "CTRL", "SHIFT" }) do
+    if mods[m] then parts[#parts + 1] = MOD_NAMES[m] end
   end
-  local b = BUTTON_NAMES[button] or "click"
-  if #parts == 0 then return (b:gsub("^%l", string.upper)) end
-  return table.concat(parts, "+") .. "+" .. b
+  local k = MOUSE[key] or (GetBindingText and GetBindingText(key)) or key
+  if #parts == 0 then return MOUSE[key] and (k:gsub("^%l", string.upper)) or k end
+  return table.concat(parts, "+") .. "+" .. k
+end
+
+-- Old Hold + click options (mod "ALT-CTRL" / "NONE", button) as a bind value.
+function ns.BindFromOld(mod, button)
+  if not (mod or button) then return nil end
+  mod = (mod and mod ~= "NONE") and (mod .. "-") or ""
+  return mod .. (button or "LeftButton")
+end
+
+-- A key combo bound to binding `action` while it's set; a mouse combo clears it. Out of combat
+-- only: in combat it waits for combat to end.
+local keyOwners, pending = {}, {}
+local regen = CreateFrame("Frame")
+regen:SetScript("OnEvent", function(self)
+  self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+  for action, value in pairs(pending) do
+    pending[action] = nil
+    ns.ApplyKeyBind(action, value)
+  end
+end)
+function ns.ApplyKeyBind(action, value)
+  if InCombatLockdown() then
+    pending[action] = value or false
+    regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  local owner = keyOwners[action]
+  if not owner then
+    owner = CreateFrame("Frame")
+    keyOwners[action] = owner
+  end
+  ClearOverrideBindings(owner)
+  if value and not ns.BindIsMouse(value) then SetOverrideBinding(owner, false, value, action) end
 end
 
 -- Auctionator prices, callerID "TooltipExtras". nil when Auctionator is missing or has no price.

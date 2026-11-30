@@ -55,10 +55,12 @@ local MODULE = {
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
     { key = "link", label = "Click to link the reward in chat", default = true,
       tip = "Over an item that shows a reward (these, and Darkmoon cards and decks), the click "
-        .. "below puts the reward's link in chat. Or set a key under Key Bindings > TooltipExtras > "
-        .. "\"Link the hovered item's reward in chat\"." },
-    { key = "linkmod", label = "Hold", default = "SHIFT", choices = ns.MOD_CHOICES },
-    { key = "linkbutton", label = "and click", default = "RightButton", choices = ns.BUTTON_CHOICES },
+        .. "below (or key) puts the reward's link in chat." },
+    { key = "linkclick", label = "Click", bind = true, default = "SHIFT-RightButton",
+      action = "TOOLTIPEXTRAS_LINKREWARD",
+      migrate = function(db) return ns.BindFromOld(db.linkmod, db.linkbutton) end,
+      tip = "Click the button, then click it again holding the modifiers you want, or press a "
+        .. "key with them, to press over the item instead. Escape cancels." },
   },
 }
 ns.AddModule(MODULE)
@@ -92,7 +94,8 @@ end
 
 local function LinkClickText()
   local db = ns.ModuleDB(MODULE)
-  return ns.ClickText(db.linkmod or "SHIFT", db.linkbutton or "RightButton")
+  local v = db.linkclick or "SHIFT-RightButton"
+  return ns.BindText(v) .. (ns.BindIsMouse(v) and "" or " over it")
 end
 
 
@@ -190,7 +193,7 @@ local clicks = CreateFrame("Frame")
 pcall(clicks.RegisterEvent, clicks, "GLOBAL_MOUSE_DOWN")
 clicks:SetScript("OnEvent", function(_, _, button)
   local on, db = LinkOn()
-  if not on or button ~= (db.linkbutton or "RightButton") or not ns.ModsMatch(db.linkmod or "SHIFT") then
+  if not on or not ns.BindClickMatches(db.linkclick or "SHIFT-RightButton", button) then
     return
   end
   LinkRewards(HoveredTooltip())
@@ -201,6 +204,12 @@ function TooltipExtras_LinkReward()
   if LinkOn() then LinkRewards(HoveredTooltip()) end
 end
 BINDING_NAME_TOOLTIPEXTRAS_LINKREWARD = "Link the hovered item's reward in chat"
+
+local keyInit = CreateFrame("Frame")
+keyInit:RegisterEvent("PLAYER_LOGIN")
+keyInit:SetScript("OnEvent", function()
+  ns.ApplyKeyBind("TOOLTIPEXTRAS_LINKREWARD", ns.ModuleDB(MODULE).linkclick)
+end)
 
 local function LogRewards(q)
   local fixed, choices = {}, {}

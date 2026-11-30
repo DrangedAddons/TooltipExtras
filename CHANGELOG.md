@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.55.0
+- Settings: the Hold + click dropdowns (Bag item totals, Quest rewards' link) are now one bind button, like the game's key bindings. Click it, then click it again holding the modifiers you want, or press a key with them; Escape cancels. A plain left or right click is refused, since it would also use the item. A key works over the hovered item. Your old Hold and click choices carry over.
+
 ## 0.54.0
 - **Skip the bind prompt** (new module, under Other): the scourgestone option moves here out of Argent Dawn, and **Skin of Shadow** joins it. Looting either in a group no longer asks you to confirm it binds to you. One tick box each, both on by default.
 

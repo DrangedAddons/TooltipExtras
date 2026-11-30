@@ -20,7 +20,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
   - Hovering Sayge lists which two answers give each of his +10% buffs.
   - At the ticket vendor (Gelvas Grimegate), items priced in tickets show how many tickets you have and the cheapest quests, from any of the four NPCs, to get the rest.
 
-- **Quest book rewards:** hover a Dire Maul class book to see its quest's Royal Seal of Eldre'Thalas trinket in a second tooltip beside it. Shift+right-click (or another click, or a key binding, set in the settings) puts the reward's link in chat; it works on Darkmoon cards and decks too, and a note on the second tooltip says so.
+- **Quest book rewards:** hover a Dire Maul class book to see its quest's Royal Seal of Eldre'Thalas trinket in a second tooltip beside it. Shift+right-click (or another click or key, set with the bind button in the settings) puts the reward's link in chat; it works on Darkmoon cards and decks too, and a note on the second tooltip says so.
 - **Seal of Ascension:** on the Unadorned Seal and its gems, which parts of the UBRS key you have (green) and which LBRS boss drops the rest.
 - **Quest items** (needs Questie): on item tooltips, whether a quest in your log needs it (with your count), whether it starts a quest, or whether it's a quest item left over from finished quests that you can delete. Normal items only get a line while a quest needs them.
 - **Items to keep:** mark items to hang on to. The window (settings button or `/tte keep`) lists your bags and bank; select rows and Keep. Also a key binding on the hovered item, or `/tte keep <item> [note]`. Their tooltip says so, with your note, and Quest items never calls them leftovers.
@@ -38,7 +38,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
 - **Best way to sell:** of Auctionator's Vendor, Auction and Disenchant lines, the one worth the most turns green (after the 5% auction house cut, if that's on).
 
 - **Skip the bind prompt:** looting a scourgestone or Skin of Shadow in a group confirms the "will bind to you" prompt for you. One tick box per item.
-- **Bag item totals:** Alt+click items in your bags or bank to mark them (or Alt+click and drag over several). The click can be changed to another mouse button and modifier in the settings, and there's a key binding for the hovered item; a window lists them with each one's best value and adds up what they're worth vendored, auctioned, disenchanted, and each sold its best way. Stacks of the same item can be combined into one row. Bank items count while the bank is open, or any time from EllesmereUI's or Baganator's saved views (your bank away from it, alts' bags and banks).
+- **Bag item totals:** Alt+click items in your bags or bank to mark them (or Alt+click and drag over several). The click can be changed in the settings with a bind button: click it, then press the combo you want (a click with modifiers, or a key); a window lists them with each one's best value and adds up what they're worth vendored, auctioned, disenchanted, and each sold its best way. Stacks of the same item can be combined into one row. Bank items count while the bank is open, or any time from EllesmereUI's or Baganator's saved views (your bank away from it, alts' bags and banks).
 - **Neutral auction prices** (off by default): a Neutral AH line under Auctionator's Auction line, with the Booty Bay / Gadgetzan / Everlook price from AuctionatorSync's neutral list. Requires AuctionatorSync v1.4.3 or later.
 
 ## Using it

@@ -88,6 +88,80 @@ local function Choice(label, tip, choices, get, set, enabledIf)
   return f
 end
 
+-- A bind option (o.bind): its label, then a button showing the combo, like the game's key
+-- binding buttons. Click it, then click it again with modifiers held, or press a key with them.
+-- A plain left or right click is refused: it would also use or pick up the item. Escape cancels.
+-- Shares choiceRows' Refresh (dd = the button).
+local MODIFIER_KEYS = { LSHIFT = 1, RSHIFT = 1, LCTRL = 1, RCTRL = 1, LALT = 1, RALT = 1, LMETA = 1, RMETA = 1 }
+local capturing -- the bind button waiting for a press
+
+local function Mods()
+  return (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
+    .. (IsShiftKeyDown() and "SHIFT-" or "")
+end
+
+local function Bind(label, tip, get, set, enabledIf)
+  local f = CreateFrame("Frame", nil, panel)
+  f:SetSize(280, 26)
+  f.label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.label:SetPoint("LEFT", 4, 0)
+  f.label:SetText(label)
+  local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  b:SetSize(170, 22)
+  b:SetPoint("LEFT", f.label, "RIGHT", 8, 0)
+  b:RegisterForClicks()      -- presses go to OnMouseDown
+  local function Stop()
+    if capturing == b then capturing = nil end
+    b:EnableKeyboard(false)
+    b:Refresh()
+  end
+  local function Take(value)
+    set(value)
+    Stop()
+  end
+  function b:Refresh() self:SetText(ns.BindText(get())) end
+  function b:SetActive(on)
+    self:SetEnabled(on)
+    if not on and capturing == self then Stop() end
+  end
+  b:SetScript("OnMouseDown", function(self, button)
+    if not self:IsEnabled() then return end
+    if capturing ~= self then
+      if capturing then capturing:EnableKeyboard(false); capturing:Refresh() end
+      capturing = self
+      self:SetText("|cffffd100Click or press...|r")
+      self:EnableKeyboard(true)
+      if self.SetPropagateKeyboardInput then pcall(self.SetPropagateKeyboardInput, self, false) end
+      return
+    end
+    local mods = Mods()
+    if mods == "" and (button == "LeftButton" or button == "RightButton") then
+      ns.Print("hold Alt, Ctrl or Shift with a left or right click, or use another button or a key")
+      return
+    end
+    Take(mods .. button)
+  end)
+  b:SetScript("OnKeyDown", function(self, key)
+    if capturing ~= self then return end
+    if key == "ESCAPE" then Stop() return end
+    if MODIFIER_KEYS[key] then return end
+    Take(Mods() .. key)
+  end)
+  b:SetScript("OnHide", function(self) if capturing == self then Stop() end end)
+  b:EnableKeyboard(false)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(label)
+    GameTooltip:AddLine(tip or "Click, then click again holding the modifiers you want, or press a key with them. Escape cancels.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", GameTooltip_Hide)
+  f.dd = b
+  f.enabledIf = enabledIf
+  choiceRows[#choiceRows + 1] = f
+  return f
+end
+
 local COLUMN_W = 300 -- notes wrap at this width so they stay inside their column
 
 -- small = a sub-heading inside a category (smaller font, less space above).
@@ -249,7 +323,15 @@ local function Build()
         rows[#rows + 1] = row
         for _, o in ipairs(m.options or {}) do
           local widget
-          if o.choices then
+          if o.bind then
+            widget = Bind(o.label, o.tip,
+              function() return ns.ModuleDB(m)[o.key] or o.default end,
+              function(v)
+                ns.ModuleDB(m)[o.key] = v
+                if o.action then ns.ApplyKeyBind(o.action, v) end
+              end,
+              function() return ns.ModuleDB(m).enabled end)
+          elseif o.choices then
             widget = Choice(o.label, o.tip, o.choices,
               function() return ns.ModuleDB(m)[o.key] end,
               function(v) ns.ModuleDB(m)[o.key] = v end,
