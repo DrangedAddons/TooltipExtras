@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.56.3
+- Settings: "Click to link an item's reward in chat" and its Click button move from Quest rewards to Chat links. Your click carries over.
+
 ## 0.56.2
 - Settings: tick box labels and notes wrap to stay inside their category's box; a label that needs two lines gets a taller row.
 

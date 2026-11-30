@@ -13,10 +13,27 @@ local MODULE = {
   label = "Chat links",
   tip = "Hover a link in chat to see its tooltip without clicking it. "
     .. "Recipe reagent lists show on these too. With Chattynator, its own hover tooltips are "
-    .. "used instead and get the reagent lists.",
-  options = { { key = "hover", label = "Show chat links on hover", default = true } },
+    .. "used instead and get the reagent lists. Shift+right-click (changeable below) over an item "
+    .. "that shows a reward (quest books, trophies, hand-ins, Darkmoon cards and decks) puts the "
+    .. "reward's link in chat.",
+  options = {
+    { key = "hover", label = "Show chat links on hover", default = true },
+    { key = "link", label = "Click to link an item's reward in chat", default = true,
+      tip = "Over an item that shows a reward (quest books, trophies, hand-ins, Darkmoon cards and "
+        .. "decks), the click below (or key) puts the reward's link in chat." },
+    -- was under Quest rewards before 0.57.0: carried over from there
+    { key = "linkclick", label = "Click", bind = true, default = "SHIFT-RightButton",
+      action = "TOOLTIPEXTRAS_LINKREWARD",
+      migrate = function()
+        local q = TooltipExtrasDB and TooltipExtrasDB.questbooks
+        return q and (q.linkclick or ns.BindFromOld(q.linkmod, q.linkbutton)) or nil
+      end,
+      tip = "Click the button, then click it again holding the modifiers you want, or press a "
+        .. "key with them, to press over the item instead. Escape cancels." },
+  },
 }
 ns.AddModule(MODULE)
+ns.ChatLinksModule = MODULE -- QuestBooks.lua reads the link options
 
 -- Link types GameTooltip:SetHyperlink can show. Player names, channels and the like are left out.
 local KINDS = { item = true, enchant = true, spell = true, quest = true, achievement = true,

@@ -48,19 +48,11 @@ local MODULE = {
   tip = "On an item that starts a quest, like the Dire Maul class books, Essence of Eranikus and "
     .. "raid boss trophies (Onyxia, Nefarian, Hakkar, Ossirian, C'Thun): what the quest gives you. "
     .. "A single reward also shows as a second tooltip beside it. On an item a quest in your log wants: what you get "
-    .. "for turning that quest in, item rewards and the ones you choose from. Shift+right-click "
-    .. "(changeable below) puts the reward's link in chat.",
+    .. "for turning that quest in, item rewards and the ones you choose from. Linking the reward "
+    .. "in chat is set under Chat links.",
   options = {
     { key = "show", label = "Quest starter items: what the quest gives", default = true },
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
-    { key = "link", label = "Click to link the reward in chat", default = true,
-      tip = "Over an item that shows a reward (these, and Darkmoon cards and decks), the click "
-        .. "below (or key) puts the reward's link in chat." },
-    { key = "linkclick", label = "Click", bind = true, default = "SHIFT-RightButton",
-      action = "TOOLTIPEXTRAS_LINKREWARD",
-      migrate = function(db) return ns.BindFromOld(db.linkmod, db.linkbutton) end,
-      tip = "Click the button, then click it again holding the modifiers you want, or press a "
-        .. "key with them, to press over the item instead. Escape cancels." },
   },
 }
 ns.AddModule(MODULE)
@@ -87,13 +79,14 @@ for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
   end
 end
 
+-- the link options live under Chat links (ChatHover.lua)
 local function LinkOn()
-  local db = ns.ModuleDB(MODULE)
+  local db = ns.ModuleDB(ns.ChatLinksModule)
   return db.enabled and db.link ~= false, db
 end
 
 local function LinkClickText()
-  local db = ns.ModuleDB(MODULE)
+  local db = ns.ModuleDB(ns.ChatLinksModule)
   local v = db.linkclick or "SHIFT-RightButton"
   return ns.BindText(v) .. (ns.BindIsMouse(v) and "" or " over it")
 end
@@ -208,7 +201,7 @@ BINDING_NAME_TOOLTIPEXTRAS_LINKREWARD = "Link the hovered item's reward in chat"
 local keyInit = CreateFrame("Frame")
 keyInit:RegisterEvent("PLAYER_LOGIN")
 keyInit:SetScript("OnEvent", function()
-  ns.ApplyKeyBind("TOOLTIPEXTRAS_LINKREWARD", ns.ModuleDB(MODULE).linkclick)
+  ns.ApplyKeyBind("TOOLTIPEXTRAS_LINKREWARD", ns.ModuleDB(ns.ChatLinksModule).linkclick)
 end)
 
 local function LogRewards(q)
