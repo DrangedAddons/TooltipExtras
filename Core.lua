@@ -23,7 +23,10 @@ local function ModuleDB(m)
   end
   if db.enabled == nil then db.enabled = m.default ~= false end
   for _, o in ipairs(m.options or {}) do
-    if db[o.key] == nil then db[o.key] = o.default and true or false end
+    if db[o.key] == nil then
+      -- tick boxes are true/false; a choice (o.choices) keeps its default value
+      if o.choices then db[o.key] = o.default else db[o.key] = o.default and true or false end
+    end
   end
   return db
 end

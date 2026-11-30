@@ -1,4 +1,5 @@
--- Bag item totals: Alt+click items in your bags or bank to mark them, and a small window adds up what the
+-- Bag item totals: Alt+click (or the click set in the options, or the key binding) items in
+-- your bags or bank to mark them, and a small window adds up what the
 -- marked items are worth: all vendored, all auctioned, all disenchanted, and each sold its best
 -- way (the same rule as the green highlight in Disenchant.lua). Alt+click a marked item again
 -- to unmark it; hold the button after Alt+clicking and move over more items to mark (or unmark)
@@ -27,10 +28,28 @@ local MODULE = {
   key = "selecttotals",
   category = "other",
   label = "Bag item totals",
-  tip = "Alt+click items in your bags or bank to mark them, or Alt+click and drag over several. "
+  tip = "Alt+click items in your bags or bank to mark them, or Alt+click and drag over several "
+    .. "(the click can be changed below, and there's a key binding too). "
     .. "A window adds up what they're worth: "
     .. "vendored, auctioned, disenchanted, and each sold its best way.",
-  options = { { key = "select", label = "Alt+click bag and bank items to total them", default = true } },
+  options = {
+    { key = "select", label = "Click bag and bank items to total them", default = true },
+    { key = "mod", label = "Hold", default = "ALT",
+      tip = "The key to hold while clicking. \"None\" with Left or Right click also uses or picks "
+        .. "up the item, so pick a modifier or another mouse button for those.",
+      choices = {
+        { "ALT", "Alt" }, { "CTRL", "Ctrl" }, { "SHIFT", "Shift" },
+        { "ALT-CTRL", "Alt + Ctrl" }, { "ALT-SHIFT", "Alt + Shift" }, { "CTRL-SHIFT", "Ctrl + Shift" },
+        { "NONE", "None" },
+      } },
+    { key = "button", label = "and click", default = "LeftButton",
+      tip = "The mouse button. Or set a key under Key Bindings > TooltipExtras > "
+        .. "\"Bag totals: add or remove hovered item\" and press it over an item.",
+      choices = {
+        { "LeftButton", "Left button" }, { "RightButton", "Right button" },
+        { "MiddleButton", "Middle button" }, { "Button4", "Mouse button 4" }, { "Button5", "Mouse button 5" },
+      } },
+  },
 }
 ns.AddModule(MODULE)
 
@@ -46,6 +65,34 @@ local function Enabled()
   local db = ns.ModuleDB(MODULE)
   return db.enabled and db.select ~= false
 end
+
+-- The click that marks items (Hold + click options): its mouse button, and whether exactly its
+-- modifiers are down now.
+local MOD_NAMES = { ALT = "Alt", CTRL = "Ctrl", SHIFT = "Shift" }
+local BUTTON_NAMES = { LeftButton = "click", RightButton = "right-click", MiddleButton = "middle-click",
+  Button4 = "mouse 4", Button5 = "mouse 5" }
+
+local function ClickButton() return ns.ModuleDB(MODULE).button or "LeftButton" end
+
+local function ModsMatch()
+  local want = ns.ModuleDB(MODULE).mod or "ALT"
+  local alt, ctrl, shift = want:find("ALT") ~= nil, want:find("CTRL") ~= nil, want:find("SHIFT") ~= nil
+  return (IsAltKeyDown() and true or false) == alt and (IsControlKeyDown() and true or false) == ctrl
+    and (IsShiftKeyDown() and true or false) == shift
+end
+
+-- "Alt+click", "Ctrl+Shift+mouse 4", "Middle-click"
+local function ClickText()
+  local db = ns.ModuleDB(MODULE)
+  local parts = {}
+  for m in (db.mod or "ALT"):gmatch("[A-Z]+") do
+    if MOD_NAMES[m] then parts[#parts + 1] = MOD_NAMES[m] end
+  end
+  local b = BUTTON_NAMES[db.button or "LeftButton"] or "click"
+  if #parts == 0 then return (b:gsub("^%l", string.upper)) end
+  return table.concat(parts, "+") .. "+" .. b
+end
+ns.SelectClickText = ClickText
 
 local function KeyOf(bag, slot) return bag .. ":" .. slot end
 
@@ -183,7 +230,7 @@ local function MouseOver()
 end
 
 painter:SetScript("OnUpdate", function()
-  if not painting or not IsMouseButtonDown("LeftButton") then
+  if not painting or not IsMouseButtonDown(ClickButton()) then
     StopPainting()
     return
   end
@@ -203,10 +250,9 @@ painter:SetScript("OnEvent", function()
 end)
 
 local function OnMouseDown(btn, mouse)
-  if mouse ~= "LeftButton" or not IsAltKeyDown() or IsControlKeyDown() or IsShiftKeyDown() then return end
-  if not Enabled() then return end
+  if not Enabled() or mouse ~= ClickButton() or not ModsMatch() then return end
   -- Auctionator's selling tab takes Alt+click on bag items while the auction house is open.
-  if AuctionHouseFrame and AuctionHouseFrame:IsShown() then return end
+  if IsAltKeyDown() and AuctionHouseFrame and AuctionHouseFrame:IsShown() then return end
   local key, entry = EntryOf(btn)
   if not key then return end
   local add = not IsMarked(btn)
@@ -217,6 +263,19 @@ local function OnMouseDown(btn, mouse)
   if add and selected[key] then Set(key, false) end
   if Set(key, add, entry) then Changed() end
 end
+
+-- Key binding: mark or unmark the bag item under the mouse.
+function TooltipExtras_ToggleTotalsHovered()
+  if not Enabled() then return end
+  local btn = MouseOver()
+  if not btn or buttons[btn] == nil then return end
+  local key, entry = EntryOf(btn)
+  if not key then return end
+  local add = not IsMarked(btn)
+  if add and selected[key] then Set(key, false) end
+  if Set(key, add, entry) then Changed() end
+end
+BINDING_NAME_TOOLTIPEXTRAS_TOTALS = "Bag totals: add or remove hovered item"
 
 local function Track(btn, where)
   if buttons[btn] == nil then btn:HookScript("OnMouseDown", OnMouseDown) end
@@ -437,8 +496,11 @@ local function Build()
   f.how = UI.Text(body, "", "GameFontDisableSmall")
   f.how:SetPoint("TOPLEFT", f.best, "BOTTOMLEFT", 0, -4)
 
-  f.hint = UI.Text(body, "|cffffd100Alt+click|r bag or bank items to add or remove them (hold and drag "
-    .. "over more), |cffffd100right-click|r a row to remove it.", "GameFontHighlightSmall")
+  f.hint = UI.Text(body, "", "GameFontHighlightSmall")
+  f:HookScript("OnShow", function()
+    f.hint:SetText("|cffffd100" .. ClickText() .. "|r bag or bank items to add or remove them (hold and "
+      .. "drag over more), |cffffd100right-click|r a row to remove it.")
+  end)
   f.hint:SetPoint("BOTTOMLEFT", 0, 30)
   local combine = UI.Check(body, "Combine stacks of the same item",
     function() return ns.ModuleDB(MODULE).combine ~= false end,

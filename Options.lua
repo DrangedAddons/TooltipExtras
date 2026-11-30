@@ -14,7 +14,15 @@ local scroll, panel = ns.UI.ScrollArea(page, CONTENT_W)
 local category
 local checks = {}
 
+local choiceRows
 local function Refresh()
+  for _, f in ipairs(choiceRows or {}) do
+    local on = not f.enabledIf or f.enabledIf()
+    f.dd:Refresh()
+    f.dd:SetActive(on)
+    local c = on and 1 or 0.5
+    f.label:SetTextColor(c, c, c)
+  end
   for _, cb in ipairs(checks) do
     cb:SetChecked(cb.get() and true or false)
     local on = not cb.enabledIf or cb.enabledIf()
@@ -47,6 +55,37 @@ local function Check(label, tip, get, set, isHeader, enabledIf)
   end
   checks[#checks + 1] = cb
   return cb
+end
+
+-- A module option with a list of values (o.choices = { { value, label }, ... }): its label,
+-- then a dropdown. Placed by Layout like a tick box; greyed out with its module.
+choiceRows = {}
+local function Choice(label, tip, choices, get, set, enabledIf)
+  local f = CreateFrame("Frame", nil, panel)
+  f:SetSize(280, 24)
+  f.label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.label:SetPoint("LEFT", 4, 0)
+  f.label:SetText(label)
+  local items = {}
+  for _, c in ipairs(choices) do items[#items + 1] = { value = c[1], label = c[2] } end
+  f.dd = ns.UI.Dropdown(f, 150, function() return items end, get, function(v)
+    set(v)
+    f.dd:Refresh()
+  end)
+  f.dd:SetPoint("LEFT", f.label, "RIGHT", 8, 0)
+  f.enabledIf = enabledIf
+  if tip then
+    f:EnableMouse(true)
+    f:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(label)
+      GameTooltip:AddLine(tip, 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    f:SetScript("OnLeave", GameTooltip_Hide)
+  end
+  choiceRows[#choiceRows + 1] = f
+  return f
 end
 
 local COLUMN_W = 300 -- notes wrap at this width so they stay inside their column
@@ -209,10 +248,19 @@ local function Build()
         end
         rows[#rows + 1] = row
         for _, o in ipairs(m.options or {}) do
-          rows[#rows + 1] = { kind = "option", module = m, widget = Check(o.label, o.tip,
-            function() return ns.ModuleDB(m)[o.key] end,
-            function(v) ns.ModuleDB(m)[o.key] = v end, false,
-            function() return ns.ModuleDB(m).enabled end) }
+          local widget
+          if o.choices then
+            widget = Choice(o.label, o.tip, o.choices,
+              function() return ns.ModuleDB(m)[o.key] end,
+              function(v) ns.ModuleDB(m)[o.key] = v end,
+              function() return ns.ModuleDB(m).enabled end)
+          else
+            widget = Check(o.label, o.tip,
+              function() return ns.ModuleDB(m)[o.key] end,
+              function(v) ns.ModuleDB(m)[o.key] = v end, false,
+              function() return ns.ModuleDB(m).enabled end)
+          end
+          rows[#rows + 1] = { kind = "option", module = m, widget = widget }
         end
       end
     end

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0
+- Bag item totals: the click that marks items can be changed. Under Bag item totals (+): **Hold** (Alt, Ctrl, Shift, two of them, or None) **and click** (left, right, middle, mouse 4 or 5). Alt + left click stays the default. The totals window's hint shows the click you picked.
+- Bag item totals: a key binding, Key Bindings > TooltipExtras > **Bag totals: add or remove hovered item**. Bind any key, with a modifier if you like, and press it over an item.
+- Settings: module options can be dropdowns now, not only tick boxes.
+
 ## 0.48.3
 - Rep bar: fixed the bar's texture path from 0.48.2, which could leave the fill blank.
 
