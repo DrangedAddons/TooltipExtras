@@ -317,15 +317,19 @@ end
 
 local function Digits(v) return v and v >= 10000 and #tostring(math.floor(v / 10000)) or 0 end
 
+local RANKS = { "Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight" }
+local TICK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t "
+
 local function CardTooltip(tooltip, id)
   local set = SET_OF[id]
   local get = C_Item and C_Item.GetItemCount or GetItemCount
-  -- the other seven: all of them, and the ones you don't have
-  local all, need, nNeed, unpriced = 0, 0, 0, 0
-  for _, c in ipairs(set.cards) do
+  -- the other seven, each priced; the total, and what the ones you don't have come to
+  local rows, all, need, nNeed, unpriced = {}, 0, 0, 0, 0
+  for i, c in ipairs(set.cards) do
     if c ~= id then
       local p = ns.Price(c)
       local have = get and (get(c, true) or 0) > 0
+      rows[#rows + 1] = { ns.ItemName(c) or (RANKS[i] .. " of " .. set.name), p, have }
       if p then all = all + p else unpriced = unpriced + 1 end
       if not have then
         nNeed = nNeed + 1
@@ -341,24 +345,25 @@ local function CardTooltip(tooltip, id)
   local trinket = ns.Price(set.trinket)
 
   local gold = math.max(Digits(all), Digits(deck), Digits(trinket))
-  local note = unpriced > 0 and (" |cff808080(" .. unpriced .. " not priced)|r") or ""
+  local function Line(text, p, r, g, b)
+    r, g, b = r or 1, g or 1, b or 1
+    if p then
+      ns.MoneyLine(tooltip, text, { p }, { gold }, r, g, b, r, g, b)
+    else
+      tooltip:AddDoubleLine(text, "no price", r, g, b, 0.5, 0.5, 0.5)
+    end
+  end
   tooltip:AddLine(" ")
   ns.MoneyHeader(tooltip, set.name .. " Deck", { "price" }, { gold }, 1, 0.82, 0)
-  ns.MoneyLine(tooltip, "Other 7 cards" .. note, { all }, { gold }, 1, 1, 1, 1, 1, 1)
-  if nNeed < 7 then
-    if nNeed == 0 then
-      tooltip:AddLine("You have the other 7", 0.2, 1, 0.2)
-    else
-      ns.MoneyLine(tooltip, "The " .. nNeed .. " you don't have", { need }, { gold }, 1, 1, 1, 1, 1, 1)
-    end
+  for _, r in ipairs(rows) do
+    if r[3] then Line(TICK .. r[1], r[2], 0.2, 1, 0.2) else Line(r[1], r[2]) end
   end
-  local function Line(text, p)
-    if p then
-      ns.MoneyLine(tooltip, text, { p }, { gold }, 1, 1, 1, 1, 1, 1)
-    else
-      tooltip:AddDoubleLine(text, "no price", 1, 1, 1, 0.5, 0.5, 0.5)
-    end
+  local note = unpriced > 0 and (" |cff808080(" .. unpriced .. " not priced)|r") or ""
+  Line("Total" .. note, all, 1, 0.82, 0)
+  if nNeed > 0 and nNeed < 7 then
+    Line("Still to buy (" .. nNeed .. ")", need, 1, 0.82, 0)
   end
+  tooltip:AddLine(" ")
   Line("Deck, made", deck)
   Line(ns.ItemName(set.trinket) or "Trinket", trinket)
   if ns.ShowCompanion then ns.ShowCompanion(tooltip, set.trinket) end

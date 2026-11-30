@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.52.1
+- Darkmoon cards: the other 7 cards are listed one by one with their prices, the total under them. Cards you have (bags and bank) are green with a tick, and "Still to buy" totals the rest when you have some.
+
 ## 0.52.0
 - **Darkmoon cards** (Darkmoon Faire module, new option, on by default): on any card of the Beasts, Elementals, Warlords or Portals set, the Auctionator price of the other 7 cards, of the ones you don't have (bags and bank, this character), of the deck and of the trinket it turns into (Blue Dragon, Maelstrom, Heroism, Twisting Nether). The trinket's tooltip shows beside it.
 - Quest rewards: a Darkmoon deck shows its trinket, with the trinket's tooltip beside it.
