@@ -121,9 +121,9 @@ local function Row(id)
 end
 
 local function Chance(pct)
-  if pct >= 10 or pct == math.floor(pct) then return string.format("%d%%", math.floor(pct + 0.5)) end
-  if pct < 1 then return string.format("%.2f%%", pct) end -- 0.13%, not 0.1%
-  return (string.format("%.1f", pct):gsub("%.0$", "")) .. "%"
+  if pct == math.floor(pct) then return string.format("%d%%", pct) end
+  -- two decimals, trailing zeros dropped: 99.87% (never rounded up to 100%), 0.13%, 2.5%
+  return (string.format("%.2f", pct):gsub("0+$", ""):gsub("%.$", "")) .. "%"
 end
 
 local function GoldDigits(copper)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.51.1
+- Disenchant: chances that aren't whole numbers show two decimals. A blue of item level 56+ read "100%" Large Brilliant Shard next to its 0.13% Nexus Crystal; the shard chance is 99.87% and now shows that.
+
 ## 0.51.0
 - Seal of Ascension: the checklist also shows when you hover Highlord Omokk, War Master Voone or Overlord Wyrmthalak in Lower Blackrock Spire, with that boss's gem marked "drops here" while you still need it.
 
