@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.48.3
+- Rep bar: fixed the bar's texture path from 0.48.2, which could leave the fill blank.
+
 ## 0.48.2
 - Fixed: "attempt to compare local 'width' (a secret number value)" from Money.lua when hovering items in combat. The rep bar sized its fill from the tooltip's width, and a frame's size is secret in combat; the bar's overlay is reused for other tooltip lines (like the disenchant lines on a green), so the error came up there too. The bar now fills itself (status bars), and nothing reads a size.
 - Quest rewards: the second tooltip's left-or-right check can't hit the same error in combat.
