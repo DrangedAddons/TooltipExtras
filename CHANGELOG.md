@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.50.0
+- **Seal of Ascension** (new, under Quests): on the Unadorned Seal of Ascension and the three gems, a checklist of the Upper Blackrock Spire key's parts. The ones you have (bags and bank, this character only) are green with a tick; the ones you still need show the Lower Blackrock Spire boss that drops them: Gemstone of Spirestone from Highlord Omokk, Gemstone of Smolderthorn from War Master Voone, Gemstone of Bloodaxe from Overlord Wyrmthalak. Gone once Seal of Ascension is done.
+
 ## 0.49.0
 - Bag item totals: the click that marks items can be changed. Under Bag item totals (+): **Hold** (Alt, Ctrl, Shift, two of them, or None) **and click** (left, right, middle, mouse 4 or 5). Alt + left click stays the default. The totals window's hint shows the click you picked.
 - Bag item totals: a key binding, Key Bindings > TooltipExtras > **Bag totals: add or remove hovered item**. Bind any key, with a modifier if you like, and press it over an item.

@@ -179,3 +179,48 @@ MODULE.OnItem = function(tooltip, id, db)
   if single then Show(tooltip, single) else HideFor(tooltip) end
   return added
 end
+
+----------------------------------------------------------------------------------------------
+-- Seal of Ascension (the Upper Blackrock Spire key): on the Unadorned Seal and the three
+-- gems, a checklist of what Seal of Ascension (4742) needs. Yours in green (bags and bank, this
+-- character only), the rest with the Lower Blackrock Spire boss that drops it.
+-- Items and bosses from Wowhead's Forever pages (drop chances about 1 in 3).
+local SEAL_QUEST = 4742
+local SEAL_PARTS = {
+  { 12219, "Unadorned Seal of Ascension", "from the quest" },
+  { 12336, "Gemstone of Spirestone", "Highlord Omokk" },
+  { 12335, "Gemstone of Smolderthorn", "War Master Voone" },
+  { 12337, "Gemstone of Bloodaxe", "Overlord Wyrmthalak" },
+}
+local IS_SEAL_PART = {}
+for _, p in ipairs(SEAL_PARTS) do IS_SEAL_PART[p[1]] = true end
+
+local SEAL = {
+  key = "ubrskey",
+  category = "quests",
+  label = "Seal of Ascension",
+  tip = "On the Unadorned Seal of Ascension and its three gems: which parts of the Upper Blackrock "
+    .. "Spire key you have (bags and bank, green) and which Lower Blackrock Spire boss drops each "
+    .. "one you still need.",
+}
+ns.AddModule(SEAL)
+
+SEAL.OnItem = function(tooltip, id)
+  if not IS_SEAL_PART[id] then return false end
+  local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    and C_QuestLog.IsQuestFlaggedCompleted(SEAL_QUEST)
+  if done then return false end
+  local get = C_Item and C_Item.GetItemCount or GetItemCount
+  tooltip:AddLine(" ")
+  tooltip:AddLine("Seal of Ascension", 1, 0.82, 0)
+  for _, p in ipairs(SEAL_PARTS) do
+    local name = ns.ItemName(p[1]) or p[2]
+    if get and (get(p[1], true) or 0) > 0 then
+      tooltip:AddLine("  |TInterface\RaidFrame\ReadyCheck-Ready:0|t " .. name, 0.2, 1, 0.2)
+    else
+      tooltip:AddDoubleLine("  |TInterface\RaidFrame\ReadyCheck-NotReady:0|t " .. name, p[3],
+        1, 1, 1, 0.6, 0.6, 0.6)
+    end
+  end
+  return true
+end
