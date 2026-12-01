@@ -100,7 +100,9 @@ local function Rule(tooltip, n)
   end
 end
 
-local function Draw(tooltip, reagents)
+-- reagents = { { itemID, count, name }, ... }. title: the header (default "Reagents:");
+-- plain: don't colour the ones you're short of.
+local function Draw(tooltip, reagents, title, plain)
   local rows, total, missing, widest = {}, 0, false, 0
   for i, r in ipairs(reagents) do
     local each = ns.BuyPrice(r[1])
@@ -114,11 +116,11 @@ local function Draw(tooltip, reagents)
 
   -- One aligned cost column; the price each goes after the name in grey, e.g.
   -- "8 x Soul Dust (4s 47c)".
-  ns.MoneyHeader(tooltip, PREFIX, { "cost" }, digits, 1, 0.82, 0)
+  ns.MoneyHeader(tooltip, title or PREFIX, { "cost" }, digits, 1, 0.82, 0)
   for _, row in ipairs(rows) do
     local r, each, cost = row[1], row[2], row[3]
     local lr, lg, lb = 0.9, 0.9, 0.9
-    if Have(r[1]) < r[2] then lr, lg, lb = 1, 0.13, 0.13 end
+    if not plain and Have(r[1]) < r[2] then lr, lg, lb = 1, 0.13, 0.13 end
     local left = "  " .. r[2] .. " x " .. r[3]
     if each then
       ns.MoneyLine(tooltip, left .. " |cff999999(" .. ns.Money(each) .. ")|r", { cost }, digits,
@@ -132,6 +134,7 @@ local function Draw(tooltip, reagents)
   Rule(tooltip, tooltip:NumLines())
   tooltip:AddLine(" ") -- gap before the effect text
 end
+ns.CostList = Draw -- (tooltip, reagents, title, plain): the priced list, as on recipes
 
 local function Enabled()
   local db = ns.ModuleDB(MODULE)

@@ -58,6 +58,34 @@ local LIBRAMS = {
   [18334] = { { 18331, "+1% dodge" } },                  -- Libram of Protection
 }
 
+-- Each arcanum's libram quest hand-ins, from Wowhead's Forever quest pages (2026-12-01):
+-- Mathredis Firestar (Burning Steppes) for the first five, Lorekeeper Lydros (Dire Maul) for
+-- the last three. Voracity is one quest for all five of its arcana.
+-- { quest name, { { itemID, count, name }, ... } }
+local LIBRAM_HANDINS = {
+  rumination = { "Libram of Rumination", { { 11732, 1, "Libram of Rumination" }, { 11754, 1, "Black Diamond" },
+    { 11752, 1, "Black Blood of the Tormented" }, { 8424, 1, "Gizzard Gum" } } },
+  constitution = { "Libram of Constitution", { { 11733, 1, "Libram of Constitution" }, { 11754, 1, "Black Diamond" },
+    { 8411, 1, "Lung Juice Cocktail" }, { 11952, 4, "Night Dragon's Breath" } } },
+  tenacity = { "Libram of Tenacity", { { 11734, 1, "Libram of Tenacity" }, { 11754, 1, "Black Diamond" },
+    { 11564, 4, "Crystal Ward" }, { 11753, 1, "Eye of Kajal" } } },
+  resilience = { "Libram of Resilience", { { 11736, 1, "Libram of Resilience" }, { 11754, 1, "Black Diamond" },
+    { 11567, 4, "Crystal Spire" }, { 11751, 1, "Burning Essence" } } },
+  voracity = { "Libram of Voracity", { { 11737, 1, "Libram of Voracity" }, { 11754, 1, "Black Diamond" },
+    { 11951, 4, "Whipper Root Tuber" }, { 11563, 4, "Crystal Force" } } },
+  rapidity = { "Libram of Rapidity", { { 18332, 1, "Libram of Rapidity" }, { 18335, 1, "Pristine Black Diamond" },
+    { 14344, 2, "Large Brilliant Shard" }, { 12938, 2, "Blood of Heroes" } } },
+  focus = { "Libram of Focus", { { 18333, 1, "Libram of Focus" }, { 18335, 1, "Pristine Black Diamond" },
+    { 14344, 4, "Large Brilliant Shard" }, { 12753, 2, "Skin of Shadow" } } },
+  protection = { "Libram of Protection", { { 18334, 1, "Libram of Protection" }, { 18335, 1, "Pristine Black Diamond" },
+    { 14344, 2, "Large Brilliant Shard" }, { 12735, 1, "Frayed Abomination Stitching" } } },
+}
+local ARCANUM_QUEST = {
+  [11622] = "rumination", [11642] = "constitution", [11643] = "tenacity", [11644] = "resilience",
+  [11645] = "voracity", [11646] = "voracity", [11647] = "voracity", [11648] = "voracity", [11649] = "voracity",
+  [18329] = "rapidity", [18330] = "focus", [18331] = "protection",
+}
+
 local MODULE = {
   key = "questbooks",
   category = "quests",
@@ -71,6 +99,9 @@ local MODULE = {
   options = {
     { key = "show", label = "Quest starter items: what the quest gives", default = true },
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
+    { key = "arcana", label = "Arcana: what their libram quest takes, priced", default = true,
+      tip = "On an arcanum (head or leg enchant): the libram and the items its quest wants, each "
+        .. "with its auction price, and the total." },
   },
 }
 ns.AddModule(MODULE)
@@ -304,6 +335,18 @@ ns.ShowCompanion = Show -- (tooltip, itemID): another item's tooltip beside this
 local function Count(e) return e[2] > 1 and (" x" .. e[2]) or "" end
 
 MODULE.OnItem = function(tooltip, id, db)
+  -- an arcanum: its libram quest's hand-ins, priced like a recipe's reagents
+  local quest = ARCANUM_QUEST[id]
+  if quest then
+    if db.arcana == false or not ns.CostList then return false end
+    local q = LIBRAM_HANDINS[quest]
+    local list = {}
+    for i, r in ipairs(q[2]) do list[i] = { r[1], r[2], ns.ItemName(r[1]) or r[3] } end
+    tooltip:AddLine(" ")
+    ns.CostList(tooltip, "Hand in for " .. q[1] .. ":", list, true)
+    return true
+  end
+
   local single -- the one item to show beside, if there's exactly one
   local added = false
 

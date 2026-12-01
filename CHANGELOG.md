@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.58.0
+- Quest rewards: an arcanum (Lesser Arcanum of Voracity, Rumination, Rapidity, and the rest) shows what its libram quest takes, laid out like a recipe's reagents: the libram, the diamond and the other hand-ins, each with its auction price, and the total. Hand-ins from Wowhead Forever's quest pages. New option, on by default.
+
 ## 0.57.1
 - Linking rewards in chat puts in all of them: Libram of Voracity's five arcana, not two or three. The links go in one at a time, as shift-clicking each would, so the chat box's own limit applies instead of a 255-character count that also counted the links' hidden code. Items the game hadn't loaded yet were skipped; the click now waits for them (up to a second).
 
