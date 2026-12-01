@@ -188,55 +188,43 @@ local function HoveredTooltip()
   if GameTooltip:IsShown() and targets[GameTooltip] then return GameTooltip end
 end
 
--- A chat message holds 255 characters and an item link takes about 70, so only three or so fit.
--- A click puts in as many as fit; the next click on the same item (after sending) goes on from
--- there (within a minute), and back to the first once all have gone.
-local MAX_CHAT = 255
-local carry -- { key = the item's ids, next = index of the first link not yet put in }
-
--- the rewards' links into the open chat box, or a new one; never sent
+-- The rewards' links into the open chat box, or a new one; never sent. One link at a time, the
+-- way a shift-click puts one in, so the chat box applies its own length limit to each. Items
+-- the game hasn't loaded yet have no link: they're asked for and the links go in once they
+-- arrive (up to about a second), so none is silently left out.
 local function LinkRewards(tooltip)
   local ids = tooltip and targets[tooltip]
   if not ids then return end
-  local links = {}
-  for _, id in ipairs(ids) do
-    local _, link = GetInfo(id)
-    if link then
-      links[#links + 1] = link
-    elseif C_Item and C_Item.RequestLoadItemDataByID then
-      C_Item.RequestLoadItemDataByID(id)
+  ids = { unpack(ids) } -- the tooltip may change while waiting
+  local tries = 0
+  local function Go()
+    local links, missing = {}, false
+    for _, id in ipairs(ids) do
+      local _, link = GetInfo(id)
+      if link then
+        links[#links + 1] = link
+      else
+        missing = true
+        if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+      end
+    end
+    if missing and tries < 10 then
+      tries = tries + 1
+      C_Timer.After(0.1, Go)
+      return
+    end
+    for i, link in ipairs(links) do
+      local text = i == 1 and link or (" " .. link)
+      if not (ChatEdit_InsertLink and ChatEdit_InsertLink(text)) and ChatFrame_OpenChat then
+        ChatFrame_OpenChat(text)
+      end
+    end
+    if #links < #ids then
+      print(string.format("|cffffd100TooltipExtras:|r %d of %d items haven't loaded yet; click again in a moment.",
+        #ids - #links, #ids))
     end
   end
-  if #links == 0 then return end
-  local key = table.concat(ids, ",")
-  local fresh = carry and carry.key == key and carry.next <= #links and GetTime() - carry.at < 60
-  local first = fresh and carry.next or 1
-  local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
-  local used = 0
-  if box and box.GetText then used = #(box:GetText() or "") end
-  local parts, last, len = {}, first - 1, used
-  for i = first, #links do
-    local add = #links[i] + (#parts > 0 and 1 or 0)
-    if len + add > MAX_CHAT then break end
-    parts[#parts + 1] = links[i]
-    len, last = len + add, i
-  end
-  if #parts == 0 then
-    -- the open message is already too full for even one
-    print("|cffffd100TooltipExtras:|r no room left in this chat message; send it, then click again.")
-    return
-  end
-  local text = table.concat(parts, " ")
-  if not (ChatEdit_InsertLink and ChatEdit_InsertLink(text)) and ChatFrame_OpenChat then
-    ChatFrame_OpenChat(text)
-  end
-  if last < #links then
-    carry = { key = key, next = last + 1, at = GetTime() }
-    print(string.format("|cffffd100TooltipExtras:|r %d of %d links fit in one message; send it, then click again for the next.",
-      last, #links))
-  else
-    carry = nil
-  end
+  Go()
 end
 
 local clicks = CreateFrame("Frame")
