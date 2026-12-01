@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.57.0
+- **Dire Maul librams** (Quest rewards): hover one to see the arcanum Lorekeeper Lydros gives for it and what it does, e.g. Libram of Rumination: Lesser Arcanum of Rumination, +150 mana (head or legs). A single arcanum also shows its own tooltip beside it. Libram of Voracity lists all five, one per stat (Strength, Agility, Stamina, Intellect, Spirit). Items and effects come from Forever's own game data.
+- **Linking everything an item turns into:** the link click (Shift + right-click by default, under Chat links) now links all of an item's outcomes, not just quest rewards: Voracity's five arcana, every scroll an untranslated mage scroll can decipher into, and the materials a piece of gear can disenchant into.
+- A chat message only holds about three item links. When there are more, the click puts in as many as fit and says so; send it and click again for the next ones.
+
 ## 0.56.3
 - Settings: "Click to link an item's reward in chat" and its Click button move from Quest rewards to Chat links. Your click carries over.
 

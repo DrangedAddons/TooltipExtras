@@ -18,9 +18,10 @@ local MODULE = {
     .. "reward's link in chat.",
   options = {
     { key = "hover", label = "Show chat links on hover", default = true },
-    { key = "link", label = "Click to link an item's reward in chat", default = true,
-      tip = "Over an item that shows a reward (quest books, trophies, hand-ins, Darkmoon cards and "
-        .. "decks), the click below (or key) puts the reward's link in chat." },
+    { key = "link", label = "Click to link what an item turns into", default = true,
+      tip = "Over an item that shows what it turns into (quest books, trophies, hand-ins, Darkmoon "
+        .. "cards and decks, librams, mage scrolls, disenchant materials), the click below (or key) "
+        .. "puts the links in chat: all of them when there are several." },
     -- was under Quest rewards before 0.57.0: carried over from there
     { key = "linkclick", label = "Click", bind = true, default = "SHIFT-RightButton",
       action = "TOOLTIPEXTRAS_LINKREWARD",

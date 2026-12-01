@@ -1,45 +1,46 @@
 -- Mage Comprehension scrolls (WoW Forever): an untranslated scroll ("Scroll: TOPAZ YORAK")
 -- deciphers into a random mage scroll from its tier's pool. The tier is the scroll's
 -- "Requires Comprehension (N)" line, so this reads that line instead of keeping every item ID.
--- Pools are from the zockify.com and method.gg Forever Comprehension guides (beta data).
+-- Pools are from the zockify.com and method.gg Forever Comprehension guides (beta data); item
+-- IDs of the deciphered scrolls from Forever's ItemSparse (build 1.60.1.71139).
 local ADDON, ns = ...
 
--- Comprehension requirement -> { { result, short effect }, ... }
+-- Comprehension requirement -> { { result, short effect, itemID }, ... }
 local POOLS = {
   [1] = {
-    { "Imbue Lesser Flame", "staff: up to +4 Fire damage" },
-    { "Imbue Chillknife", "dagger: chance to chill on hit" },
-    { "Rat Familiar", "+2 Intellect, 1 hr" },
-    { "Scroll of Minor Evocation", "300 mana over 4 sec" },
-    { "Scroll of Comprehension", "+15 Comprehension, 1 hr" },
+    { "Imbue Lesser Flame", "staff: up to +4 Fire damage", 274947 },
+    { "Imbue Chillknife", "dagger: chance to chill on hit", 275067 },
+    { "Rat Familiar", "+2 Intellect, 1 hr", 275069 },
+    { "Scroll of Minor Evocation", "300 mana over 4 sec", 213564 },
+    { "Scroll of Comprehension", "+15 Comprehension, 1 hr", 215257 },
   },
   [15] = {
-    { "Imbue Frost", "staff: up to +8 Frost damage" },
-    { "Imbue Striking", "staff: spells may fire Arcane Missile" },
-    { "Imbue Baleflame", "staff: target -2 Fire resistance" },
-    { "Imbue Iceknife", "dagger: chance to freeze on hit" },
-    { "Imbue Spark", "sword: hits on you may reset Fire Blast" },
-    { "Frog Familiar", "+6 Intellect, 1 hr" },
-    { "Confuse Beast", "beast deals 15% less physical to you" },
-    { "Cryoblast", "Frost damage around you" },
-    { "Scroll of the Saber", "Blade of Silverlaine to Coldflame Saber" },
+    { "Imbue Frost", "staff: up to +8 Frost damage", 277485 },
+    { "Imbue Striking", "staff: spells may fire Arcane Missile", 277486 },
+    { "Imbue Baleflame", "staff: target -2 Fire resistance", 277487 },
+    { "Imbue Iceknife", "dagger: chance to freeze on hit", 277488 },
+    { "Imbue Spark", "sword: hits on you may reset Fire Blast", 277489 },
+    { "Frog Familiar", "+6 Intellect, 1 hr", 277483 },
+    { "Confuse Beast", "beast deals 15% less physical to you", 277484 },
+    { "Cryoblast", "Frost damage around you", 217495 },
+    { "Scroll of the Saber", "Blade of Silverlaine to Coldflame Saber", 277490 },
   },
   [50] = {
-    { "Imbue Accuracy", "staff: +0.5% spell hit" },
-    { "Imbue Quickening", "staff: spells may speed up wand" },
-    { "Imbue Balefrost", "staff: target -3 Frost resistance" },
-    { "Imbue Flame", "staff: up to +12 Fire damage" },
-    { "Imbue Manablade", "dagger: chance to restore mana on hit" },
-    { "Cat Familiar", "+12 Intellect, 1 hr" },
-    { "Rebuke Elemental", "elemental takes 15% more spell damage" },
-    { "Khadgar's Unlocking", "opens locks up to 125" },
-    { "Scroll of the Blade", "Hypnotic Blade to Narpas Sword" },
+    { "Imbue Accuracy", "staff: +0.5% spell hit", 277494 },
+    { "Imbue Quickening", "staff: spells may speed up wand", 277495 },
+    { "Imbue Balefrost", "staff: target -3 Frost resistance", 277496 },
+    { "Imbue Flame", "staff: up to +12 Fire damage", 277497 },
+    { "Imbue Manablade", "dagger: chance to restore mana on hit", 277498 },
+    { "Cat Familiar", "+12 Intellect, 1 hr", 277493 },
+    { "Rebuke Elemental", "elemental takes 15% more spell damage", 277491 },
+    { "Khadgar's Unlocking", "opens locks up to 125", 277492 },
+    { "Scroll of the Blade", "Hypnotic Blade to Narpas Sword", 217496 },
   },
   [175] = {
-    { "Imbue Greater Flame", "staff: up to +20 Fire damage" },
-    { "Imbue Greater Frost", "staff: up to +20 Frost damage" },
-    { "Imbue Precision", "staff: +1% crit" },
-    { "Greater Cryoblast", "Frost damage around you" },
+    { "Imbue Greater Flame", "staff: up to +20 Fire damage", 277500 },
+    { "Imbue Greater Frost", "staff: up to +20 Frost damage", 277501 },
+    { "Imbue Precision", "staff: +1% crit", 277502 },
+    { "Greater Cryoblast", "Frost damage around you", 277499 },
   },
 }
 
@@ -70,9 +71,12 @@ ns.AddModule({
     if not pool then return false end
     tooltip:AddLine(" ")
     tooltip:AddLine("Can decipher into:", 1, 0.82, 0)
+    local ids = {}
     for _, r in ipairs(pool) do
       tooltip:AddDoubleLine(r[1], r[2], 0.41, 0.8, 0.94, 0.8, 0.8, 0.8)
+      ids[#ids + 1] = r[3]
     end
+    if ns.LinkAll then ns.LinkAll(tooltip, ids, true) end
     return true
   end,
 })

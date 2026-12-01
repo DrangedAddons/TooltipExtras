@@ -20,7 +20,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
   - Hovering Sayge lists which two answers give each of his +10% buffs.
   - At the ticket vendor (Gelvas Grimegate), items priced in tickets show how many tickets you have and the cheapest quests, from any of the four NPCs, to get the rest.
 
-- **Quest book rewards:** hover a Dire Maul class book to see its quest's Royal Seal of Eldre'Thalas trinket in a second tooltip beside it. Shift+right-click (or another click or key, set with the bind button in the settings) puts the reward's link in chat; it works on Darkmoon cards and decks too, and a note on the second tooltip says so.
+- **Quest book rewards:** hover a Dire Maul class book to see its quest's Royal Seal of Eldre'Thalas trinket in a second tooltip beside it. Dire Maul librams show the arcanum Lorekeeper Lydros gives for them (Libram of Voracity: all five, one per stat). Shift+right-click (or another click or key, set with the bind button in the settings) puts the reward's link in chat; it works on Darkmoon cards and decks too, and a note on the second tooltip says so. An item that can turn into several things links all of them: libram choices, mage scroll results, disenchant materials. More than fit in one chat message go in on the next click.
 - **Seal of Ascension:** on the Unadorned Seal and its gems, which parts of the UBRS key you have (green) and which LBRS boss drops the rest.
 - **Quest items** (needs Questie): on item tooltips, whether a quest in your log needs it (with your count), whether it starts a quest, or whether it's a quest item left over from finished quests that you can delete. Normal items only get a line while a quest needs them.
 - **Items to keep:** mark items to hang on to. The window (settings button or `/tte keep`) lists your bags and bank; select rows and Keep. Also a key binding on the hovered item, or `/tte keep <item> [note]`. Their tooltip says so, with your note, and Quest items never calls them leftovers.
@@ -30,7 +30,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
 - **Thorium Brotherhood:** hover Master Smith Burninate for the hand-ins to each standing above yours and their auction cost: the Fiery Flux supply turn-ins to Friendly (cheapest way in green), then Dark Iron Residue.
 - **Argent Dawn scourgestones:** hover Duke Nicholas Zverenhoff at Light's Hope Chapel for the Minion's, Invader's or Corruptor's Scourgestones to each standing (only Corruptor's past Honored), and how far yours get you.
 
-- **Mage scrolls:** untranslated Comprehension scrolls list what they can decipher into (random within the scroll's tier).
+- **Mage scrolls:** untranslated Comprehension scrolls list what they can decipher into (random within the scroll's tier); the link click links them all.
 
 ## Other
 - **Chat links:** hover a link in chat (item, recipe, spell, quest, achievement, currency) to see its tooltip without clicking. Recipe reagent lists show on these hovers too. With Chattynator, its own hover tooltips are used and get the reagent lists.

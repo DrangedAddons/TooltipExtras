@@ -185,6 +185,13 @@ function ns.DisenchantLines(tooltip, id)
   end
   ns.MixedLine(tooltip, missing and "  Expected (prices missing)" or "  Expected", spec,
     { nil, total }, 1, 0.82, 0, { WHITE, WHITE })
+  -- the link click puts every material it can disenchant into in chat (no hint line: it would
+  -- sit on every piece of gear)
+  if ns.LinkAll then
+    local ids = {}
+    for _, l in ipairs(lines) do ids[#ids + 1] = l[1][1] end
+    ns.LinkAll(tooltip, ids, false)
+  end
   return true
 end
 

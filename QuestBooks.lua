@@ -41,12 +41,30 @@ local CHOICES = {
   [21221] = { 21712, 21710, 21709 }, -- Eye of C'Thun: 8801, then The Savior of Kalimdor (8802)
 }
 
+-- Dire Maul librams: Lorekeeper Lydros (Dire Maul North) takes the libram (with its quest's
+-- reagents) for an arcanum, a head or leg enchant. Voracity lets you pick the stat. Items and
+-- effects from Forever's own tables (ItemSparse, ItemEffect, Spell; build 1.60.1.71139).
+local LIBRAMS = {
+  [11732] = { { 11622, "+150 mana" } },                  -- Libram of Rumination
+  [11733] = { { 11642, "+100 health" } },                -- Libram of Constitution
+  [11734] = { { 11643, "+125 armor" } },                 -- Libram of Tenacity
+  [11736] = { { 11644, "+20 fire resistance" } },        -- Libram of Resilience
+  [11737] = {                                            -- Libram of Voracity: choose one
+    { 11645, "+8 Strength" }, { 11647, "+8 Agility" }, { 11646, "+8 Stamina" },
+    { 11648, "+8 Intellect" }, { 11649, "+8 Spirit" },
+  },
+  [18332] = { { 18329, "+1% haste" } },                  -- Libram of Rapidity
+  [18333] = { { 18330, "+8 spell damage and healing" } }, -- Libram of Focus
+  [18334] = { { 18331, "+1% dodge" } },                  -- Libram of Protection
+}
+
 local MODULE = {
   key = "questbooks",
   category = "quests",
   label = "Quest rewards",
   tip = "On an item that starts a quest, like the Dire Maul class books, Essence of Eranikus and "
     .. "raid boss trophies (Onyxia, Nefarian, Hakkar, Ossirian, C'Thun): what the quest gives you. "
+    .. "On a Dire Maul libram: the arcanum (head or leg enchant) Lorekeeper Lydros gives for it. "
     .. "A single reward also shows as a second tooltip beside it. On an item a quest in your log wants: what you get "
     .. "for turning that quest in, item rewards and the ones you choose from. Linking the reward "
     .. "in chat is set under Chat links.",
@@ -89,6 +107,14 @@ local function LinkClickText()
   local db = ns.ModuleDB(ns.ChatLinksModule)
   local v = db.linkclick or "SHIFT-RightButton"
   return ns.BindText(v) .. (ns.BindIsMouse(v) and "" or " over it")
+end
+
+-- Everything an item can become (several rewards, deciphered scrolls...): the link click puts all
+-- of them in chat. hint: also say so on the tooltip.
+function ns.LinkAll(tooltip, ids, hint)
+  if #ids == 0 or (tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip) then return end
+  ns.AddLinkTargets(tooltip, ids)
+  if hint and LinkOn() then tooltip:AddLine(LinkClickText() .. " to link all of these in chat", 0.6, 0.6, 0.6) end
 end
 
 
@@ -162,6 +188,12 @@ local function HoveredTooltip()
   if GameTooltip:IsShown() and targets[GameTooltip] then return GameTooltip end
 end
 
+-- A chat message holds 255 characters and an item link takes about 70, so only three or so fit.
+-- A click puts in as many as fit; the next click on the same item (after sending) goes on from
+-- there (within a minute), and back to the first once all have gone.
+local MAX_CHAT = 255
+local carry -- { key = the item's ids, next = index of the first link not yet put in }
+
 -- the rewards' links into the open chat box, or a new one; never sent
 local function LinkRewards(tooltip)
   local ids = tooltip and targets[tooltip]
@@ -176,9 +208,34 @@ local function LinkRewards(tooltip)
     end
   end
   if #links == 0 then return end
-  local text = table.concat(links, " ")
+  local key = table.concat(ids, ",")
+  local fresh = carry and carry.key == key and carry.next <= #links and GetTime() - carry.at < 60
+  local first = fresh and carry.next or 1
+  local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+  local used = 0
+  if box and box.GetText then used = #(box:GetText() or "") end
+  local parts, last, len = {}, first - 1, used
+  for i = first, #links do
+    local add = #links[i] + (#parts > 0 and 1 or 0)
+    if len + add > MAX_CHAT then break end
+    parts[#parts + 1] = links[i]
+    len, last = len + add, i
+  end
+  if #parts == 0 then
+    -- the open message is already too full for even one
+    print("|cffffd100TooltipExtras:|r no room left in this chat message; send it, then click again.")
+    return
+  end
+  local text = table.concat(parts, " ")
   if not (ChatEdit_InsertLink and ChatEdit_InsertLink(text)) and ChatFrame_OpenChat then
     ChatFrame_OpenChat(text)
+  end
+  if last < #links then
+    carry = { key = key, next = last + 1, at = GetTime() }
+    print(string.format("|cffffd100TooltipExtras:|r %d of %d links fit in one message; send it, then click again for the next.",
+      last, #links))
+  else
+    carry = nil
   end
 end
 
@@ -268,6 +325,17 @@ MODULE.OnItem = function(tooltip, id, db)
     single, added = reward, true
   end
   local linkable = {} -- every reward shown, for the link click
+  local libram = db.show ~= false and LIBRAMS[id]
+  if libram then
+    tooltip:AddLine(#libram > 1 and "Lorekeeper Lydros (Dire Maul) gives, choose one:"
+      or "Lorekeeper Lydros (Dire Maul) gives:", 1, 0.82, 0)
+    for _, r in ipairs(libram) do
+      tooltip:AddDoubleLine("  " .. Link(r[1]), r[2] .. " (head or legs)", 1, 1, 1, 0.6, 0.8, 1)
+      linkable[#linkable + 1] = r[1]
+    end
+    if #libram == 1 then single = libram[1][1] end
+    added = true
+  end
   local pick = db.show ~= false and CHOICES[id]
   if pick then
     tooltip:AddLine("Quest reward, choose one of:", 1, 0.82, 0)
@@ -278,7 +346,8 @@ MODULE.OnItem = function(tooltip, id, db)
     added = true
   end
 
-  if db.handin ~= false and ns.LogQuestsFor then
+  -- (a libram's own turn-in would only repeat the lines above)
+  if db.handin ~= false and ns.LogQuestsFor and not libram then
     local items = 0
     for _, q in ipairs(ns.LogQuestsFor(id)) do
       local fixed, choices = LogRewards(q)
@@ -308,9 +377,8 @@ MODULE.OnItem = function(tooltip, id, db)
   -- may have shown it for this item.
   if single then
     Show(tooltip, single) -- the hint sits on top of it
-  elseif #linkable > 0 and (tooltip == GameTooltip or tooltip == ItemRefTooltip) then
-    ns.AddLinkTargets(tooltip, linkable)
-    if LinkOn() then tooltip:AddLine(LinkClickText() .. " to link these in chat", 0.6, 0.6, 0.6) end
+  elseif #linkable > 0 then
+    ns.LinkAll(tooltip, linkable, true)
   end
   return added
 end
