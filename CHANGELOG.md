@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.58.1
+- Fixed: hovering an arcanum gave "Quest rewards failed ... RecipeCost.lua:107: bad argument #1 to 'ipairs'" instead of its hand-in list.
+
 ## 0.58.0
 - Quest rewards: an arcanum (Lesser Arcanum of Voracity, Rumination, Rapidity, and the rest) shows what its libram quest takes, laid out like a recipe's reagents: the libram, the diamond and the other hand-ins, each with its auction price, and the total. Hand-ins from Wowhead Forever's quest pages. New option, on by default.
 

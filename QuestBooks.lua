@@ -343,7 +343,7 @@ MODULE.OnItem = function(tooltip, id, db)
     local list = {}
     for i, r in ipairs(q[2]) do list[i] = { r[1], r[2], ns.ItemName(r[1]) or r[3] } end
     tooltip:AddLine(" ")
-    ns.CostList(tooltip, "Hand in for " .. q[1] .. ":", list, true)
+    ns.CostList(tooltip, list, "Hand in for " .. q[1] .. ":", true)
     return true
   end
 
