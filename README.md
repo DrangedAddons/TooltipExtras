@@ -37,7 +37,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
 
 - **Best way to sell:** of Auctionator's Vendor, Auction and Disenchant lines, the one worth the most turns green (after the 5% auction house cut, if that's on).
 
-- **Skip the bind prompt:** looting a scourgestone or Skin of Shadow in a group confirms the "will bind to you" prompt for you. One tick box per item.
+- **Skip the bind prompt:** looting a scourgestone, Skin of Shadow or Frayed Abomination Stitching in a group confirms the "will bind to you" prompt for you. One tick box per item.
 - **Bag item totals:** Alt+click items in your bags or bank to mark them (or Alt+click and drag over several). The click can be changed in the settings with a bind button: click it, then press the combo you want (a click with modifiers, or a key); a window lists them with each one's best value and adds up what they're worth vendored, auctioned, disenchanted, and each sold its best way. Stacks of the same item can be combined into one row. Bank items count while the bank is open, or any time from EllesmereUI's or Baganator's saved views (your bank away from it, alts' bags and banks).
 - **Neutral auction prices** (off by default): a Neutral AH line under Auctionator's Auction line, with the Booty Bay / Gadgetzan / Everlook price from AuctionatorSync's neutral list. Requires AuctionatorSync v1.4.3 or later.
 

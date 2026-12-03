@@ -1,6 +1,8 @@
 -- Bind prompts for a short list of soulbound farming items: say yes and close the popup.
 --   Scourgestones (Minion's, Invader's, Corruptor's): Argent Dawn hand-ins.
 --   Skin of Shadow: from the shades in Winterspring.
+--   Frayed Abomination Stitching: from Stratholme's abominations, for the Argent Dawn
+--     Scarlet Savant / Arcana / Bloodthirst hand-ins.
 -- IDs from Wowhead's Forever pages. Two prompts can come up:
 --   LOOT_BIND_CONFIRM (slot): looting a bind-on-pickup item, popup "LOOT_BIND"
 --   CONFIRM_LOOT_ROLL (rollID, rollType): Need/Greed on one in a group roll, popup
@@ -19,6 +21,9 @@ local GROUPS = {
   skinofshadow = {
     { 12753, "Skin of Shadow" },
   },
+  stitching = {
+    { 12735, "Frayed Abomination Stitching" },
+  },
 }
 
 local MODULE = {
@@ -30,6 +35,7 @@ local MODULE = {
   options = {
     { key = "scourgestones", label = "Scourgestones (Argent Dawn)", default = true },
     { key = "skinofshadow", label = "Skin of Shadow", default = true },
+    { key = "stitching", label = "Frayed Abomination Stitching", default = true },
   },
 }
 ns.AddModule(MODULE)

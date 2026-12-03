@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.58.3
+- Skip the bind prompt: Frayed Abomination Stitching added, ticked by default.
+
 ## 0.58.2
 - Argent Dawn: the Argent Dawn Valor Token shows the same rep bar and scourgestone table as the scourgestones.
 
