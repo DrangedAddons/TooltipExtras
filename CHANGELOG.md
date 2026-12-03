@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.58.2
+- Argent Dawn: the Argent Dawn Valor Token shows the same rep bar and scourgestone table as the scourgestones.
+
 ## 0.58.1
 - Fixed: hovering an arcanum gave "Quest rewards failed ... RecipeCost.lua:107: bad argument #1 to 'ipairs'" instead of its hand-in list.
 

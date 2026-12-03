@@ -158,7 +158,7 @@ local MODULE = {
     .. "rep buffs count.",
   options = {
     { key = "standings", label = "Scourgestones to each standing", default = true },
-    { key = "onstone", label = "On a scourgestone: what it takes to the next standing", default = true },
+    { key = "onstone", label = "On a scourgestone or Valor Token: rep bar and stones to each standing", default = true },
   },
   OnUnit = function(tooltip, npcID, db)
     if npcID ~= DUKE or db.standings == false then return false end
@@ -192,7 +192,7 @@ for _, st in ipairs(STONES) do STONE_BY_ID[st.id] = st end
 
 
 MODULE.OnItem = function(tooltip, id, db)
-  if not STONE_BY_ID[id] or db.onstone == false then return false end
+  if not (STONE_BY_ID[id] or id == TOKEN) or db.onstone == false then return false end
   local name, rep = Rep()
   if not (name and rep) then return false end
   local per = REP_PER_TURNIN * ns.RepMultiplier()
