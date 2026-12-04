@@ -152,9 +152,12 @@ end
 -- "Honored 445 / 12,000 > 1,445" (or "> Revered" when proj passes it) on it. rep and proj are
 -- counted from the bottom of Neutral. Returns false at Exalted, after saying so.
 local STANDING_STEPS = {
-  { "Neutral", 0 }, { "Friendly", 3000 }, { "Honored", 9000 }, { "Revered", 21000 }, { "Exalted", 42000 },
+  { "Hated", -42000 }, { "Hostile", -6000 }, { "Unfriendly", -3000 }, { "Neutral", 0 },
+  { "Friendly", 3000 }, { "Honored", 9000 }, { "Revered", 21000 }, { "Exalted", 42000 },
 }
-local REACTION = { Neutral = 4, Friendly = 5, Honored = 6, Revered = 7, Exalted = 8 }
+ns.STANDING_STEPS = STANDING_STEPS
+local REACTION = { Hated = 1, Hostile = 2, Unfriendly = 3, Neutral = 4, Friendly = 5, Honored = 6,
+  Revered = 7, Exalted = 8 }
 
 local function Thousands(n)
   if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
@@ -167,17 +170,15 @@ local function Thousands(n)
 end
 
 function ns.RepHeader(tooltip, name, rep, proj)
-  local cur, nxt = STANDING_STEPS[1], nil
+  local cur, nxt = STANDING_STEPS[1], STANDING_STEPS[2]
   for i, s in ipairs(STANDING_STEPS) do
     if rep >= s[2] then cur, nxt = s, STANDING_STEPS[i + 1] end
   end
-  if rep < 0 then nxt = STANDING_STEPS[2] end
   if not nxt then
     tooltip:AddLine(name .. ": Exalted", 0.2, 1, 0.6)
     return false
   end
-  local floor = math.min(cur[2], math.max(rep, -3000))
-  if rep >= 0 then floor = cur[2] end
+  local floor = cur[2]
   local span = nxt[2] - floor
   proj = math.max(rep, proj or rep)
   local text = cur[1] .. " " .. Thousands(math.floor(rep - floor)) .. " / " .. Thousands(span)

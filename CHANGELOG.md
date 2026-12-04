@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.59.0
+- **Rep hand-in items** (Reputation): hover a repeatable rep hand-in item for the faction's rep bar, how many you have, and how many more of each hand-in item it takes to reach each standing above yours, with the number of hand-ins in brackets. Tradable ones also show what the rest would cost on the auction house. One tick box per faction:
+  - Timbermaw Hold: Deadwood Headdress Feather and Winterfall Spirit Beads (5 for 50 rep), Severed Legashi Horn and Blackmaw Pouch (5 for 100, pouches priced).
+  - Barkskin Burrow: Deadwood Tribal Beads (8 for 150). Ceremonial Mastic shows it too, and unused ones count as rep you have.
+  - Magram and Gelkis Clan Centaur: Carved Centaur Totem (5 for 750 at Economic Warfare, priced). Shows the clan you stand higher with.
+- Rep bars show Hated, Hostile and Unfriendly properly instead of calling them Neutral.
+
 ## 0.58.3
 - Skip the bind prompt: Frayed Abomination Stitching added, ticked by default.
 
