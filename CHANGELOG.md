@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.4
+- Drag into trade is removed. The game doesn't let an addon put items into the trade window: after one went in, the trade took nothing else until a reload.
+
 ## 0.60.3
 - Drag into trade is switched off: after it put one item in, nothing else could be put into the trade, by hand either. It no longer takes any click or key, and its settings are hidden.
 
