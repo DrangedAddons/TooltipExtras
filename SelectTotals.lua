@@ -228,6 +228,8 @@ painter:SetScript("OnEvent", function()
 end)
 
 local function OnMouseDown(btn, mouse)
+  -- TradeDrag.lua takes the press while the trade window is open
+  if ns.TradeDragDown and ns.TradeDragDown(btn, mouse) then return end
   if not Enabled() or not ns.BindClickMatches(Bind(), mouse) then return end
   -- Auctionator's selling tab takes Alt+click on bag items while the auction house is open.
   if IsAltKeyDown() and AuctionHouseFrame and AuctionHouseFrame:IsShown() then return end
@@ -254,6 +256,13 @@ function TooltipExtras_ToggleTotalsHovered()
   if Set(key, add, entry) then Changed() end
 end
 BINDING_NAME_TOOLTIPEXTRAS_TOTALS = "Bag totals: add or remove hovered item"
+
+-- For TradeDrag.lua: the button under the mouse, and a tracked button's live bag and slot.
+ns.MouseOver = MouseOver
+function ns.BagSlotOf(btn)
+  if buttons[btn] == nil or buttons[btn] == "offline" then return end
+  return Where(btn)
+end
 
 local function Track(btn, where)
   if buttons[btn] == nil then btn:HookScript("OnMouseDown", OnMouseDown) end

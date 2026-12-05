@@ -30,6 +30,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
 - **Thorium Brotherhood:** hover Master Smith Burninate for the hand-ins to each standing above yours and their auction cost: the Fiery Flux supply turn-ins to Friendly (cheapest way in green), then Dark Iron Residue.
 - **Argent Dawn scourgestones:** hover Duke Nicholas Zverenhoff at Light's Hope Chapel for the Minion's, Invader's or Corruptor's Scourgestones to each standing (only Corruptor's past Honored), and how far yours get you.
 - **Rep hand-in items:** hover Timbermaw feathers, beads, Legashi horns or Blackmaw pouches, Barkskin Burrow's Deadwood Tribal Beads, or Carved Centaur Totems for Magram or Gelkis: your rep bar, how many more it takes to each standing, and the auction cost for the ones you can buy.
+- **Drag into trade:** with the trade window open, Alt+click and drag over bag items to put them all in the trade. The click can be changed in the settings.
 
 - **Mage scrolls:** untranslated Comprehension scrolls list what they can decipher into (random within the scroll's tier); the link click links them all.
 

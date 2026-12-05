@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.0
+- **Drag into trade** (Other): with the trade window open, Alt+click a bag item to put it in the next free trade slot, or Alt+click and drag over several to put them all in. The click is a bind button in the settings, so it can be another click or a key (the key puts in the hovered item). Soulbound items are skipped. While trading, this takes the click over from Bag item totals when both use the same one.
+
 ## 0.59.0
 - **Rep hand-in items** (Reputation): hover a repeatable rep hand-in item for the faction's rep bar, how many you have, and how many more of each hand-in item it takes to reach each standing above yours, with the number of hand-ins in brackets. Tradable ones also show what the rest would cost on the auction house. One tick box per faction:
   - Timbermaw Hold: Deadwood Headdress Feather and Winterfall Spirit Beads (5 for 50 rep), Severed Legashi Horn and Blackmaw Pouch (5 for 100, pouches priced).
