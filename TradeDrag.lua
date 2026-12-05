@@ -79,18 +79,46 @@ local function Stop()
   drag:UnregisterEvent("CURSOR_CHANGED")
 end
 
-drag:SetScript("OnUpdate", function()
-  if not dragging or not IsMouseButtonDown(dragging.button) or not Active() then
-    Stop()
-    return
+-- /tte debug: says once each time the drag's state changes (why it stopped, what it's over)
+local lastState
+local function State(text, ...)
+  if text ~= lastState then
+    lastState = text
+    ns.Debug("trade drag:", text, ...)
+  end
+end
+
+local function Step()
+  if not dragging then return Stop() end
+  if not IsMouseButtonDown(dragging.button) then
+    State("stopped, " .. dragging.button .. " let go")
+    return Stop()
+  end
+  if not Active() then
+    State("stopped, trade window closed")
+    return Stop()
   end
   local btn = ns.BagButtonUnderMouse and ns.BagButtonUnderMouse()
-  local bag, slot = btn and ns.BagSlotOf(btn)
-  if not bag then return end
+  if not btn then return State("over no known bag slot") end
+  local bag, slot = ns.BagSlotOf(btn)
+  if not bag then return State("over a slot with no bag and slot", btn:GetName() or tostring(btn)) end
   local key = bag .. ":" .. slot
-  if dragging.done[key] then return end
+  if dragging.done[key] then return State("over " .. key .. ", already done") end
   dragging.done[key] = true
+  State("over " .. key)
   ns.Debug("trade drag over", key, Put(bag, slot))
+end
+
+local failed
+drag:SetScript("OnUpdate", function()
+  local ok, err = pcall(Step)
+  if not ok then
+    Stop()
+    if not failed then
+      failed = true
+      ns.Print("drag into trade failed: " .. tostring(err))
+    end
+  end
 end)
 
 drag:SetScript("OnEvent", function()
@@ -106,6 +134,7 @@ function ns.TradeDragDown(btn, mouse)
   warnedFull = false
   ns.Debug("trade press", bag, slot, Put(bag, slot))
   dragging = { button = mouse, done = { [bag .. ":" .. slot] = true } }
+  lastState = nil
   drag:RegisterEvent("CURSOR_CHANGED")
   drag:Show()
   return true

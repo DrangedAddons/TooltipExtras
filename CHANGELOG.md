@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.2
+- Drag into trade: `/tte debug` now says why a drag stops or what it's over, and an error in the drag is printed instead of silently ending it. The drag still only puts in the first item; this is to find out why.
+
 ## 0.60.1
 - Drag into trade: dragging over more bag items puts them in too, not just the first. Holding the button kept the game pointing at the first slot, so the slot under the cursor is now found by position. Bag item totals' drag uses the same check.
 
