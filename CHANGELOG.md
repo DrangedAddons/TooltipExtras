@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.3
+- Drag into trade is switched off: after it put one item in, nothing else could be put into the trade, by hand either. It no longer takes any click or key, and its settings are hidden.
+
 ## 0.60.2
 - Drag into trade: `/tte debug` now says why a drag stops or what it's over, and an error in the drag is printed instead of silently ending it. The drag still only puts in the first item; this is to find out why.
 

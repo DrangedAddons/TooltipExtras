@@ -25,11 +25,16 @@ local MODULE = {
         .. "over an item instead. Escape cancels." },
   },
 }
-ns.AddModule(MODULE)
+-- Switched off in 0.60.3: after it put one item in, nothing else could go into the trade,
+-- by hand either, until a reload. Most likely the addon calling PickupContainerItem and
+-- ClickTradeButton taints the trade. Not registered, so no settings, no click, no key.
+local DISABLED = true
+if not DISABLED then ns.AddModule(MODULE) end
 
 local function Bind() return ns.ModuleDB(MODULE).click or "ALT-LeftButton" end
 
 local function Active()
+  if DISABLED then return false end
   local db = ns.ModuleDB(MODULE)
   return db.enabled and db.drag ~= false and TradeFrame and TradeFrame:IsShown()
 end
@@ -153,5 +158,5 @@ end
 BINDING_NAME_TOOLTIPEXTRAS_TRADE = "Trade: put hovered bag item in the trade window"
 
 local loader = CreateFrame("Frame")
-loader:RegisterEvent("PLAYER_LOGIN")
+if not DISABLED then loader:RegisterEvent("PLAYER_LOGIN") end
 loader:SetScript("OnEvent", function() ns.ApplyKeyBind("TOOLTIPEXTRAS_TRADE", Bind()) end)
