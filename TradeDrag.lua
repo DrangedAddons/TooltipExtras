@@ -66,7 +66,9 @@ local function Put(bag, slot)
   return true
 end
 
--- Holding the button down: each new item the mouse moves over goes in.
+-- Holding the button down: each new item the mouse moves over goes in. The button under the
+-- mouse is found by its bounds (ns.BagButtonUnderMouse), since the held press keeps the mouse
+-- focus on the first one.
 local dragging -- { button = "LeftButton", done = { ["bag:slot"] = true } }
 local drag = CreateFrame("Frame")
 drag:Hide()
@@ -82,13 +84,13 @@ drag:SetScript("OnUpdate", function()
     Stop()
     return
   end
-  local btn = ns.MouseOver and ns.MouseOver()
+  local btn = ns.BagButtonUnderMouse and ns.BagButtonUnderMouse()
   local bag, slot = btn and ns.BagSlotOf(btn)
   if not bag then return end
   local key = bag .. ":" .. slot
   if dragging.done[key] then return end
   dragging.done[key] = true
-  Put(bag, slot)
+  ns.Debug("trade drag over", key, Put(bag, slot))
 end)
 
 drag:SetScript("OnEvent", function()
@@ -102,7 +104,7 @@ function ns.TradeDragDown(btn, mouse)
   local bag, slot = ns.BagSlotOf(btn)
   if not bag then return false end
   warnedFull = false
-  Put(bag, slot)
+  ns.Debug("trade press", bag, slot, Put(bag, slot))
   dragging = { button = mouse, done = { [bag .. ":" .. slot] = true } }
   drag:RegisterEvent("CURSOR_CHANGED")
   drag:Show()

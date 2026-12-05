@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.1
+- Drag into trade: dragging over more bag items puts them in too, not just the first. Holding the button kept the game pointing at the first slot, so the slot under the cursor is now found by position. Bag item totals' drag uses the same check.
+
 ## 0.60.0
 - **Drag into trade** (Other): with the trade window open, Alt+click a bag item to put it in the next free trade slot, or Alt+click and drag over several to put them all in. The click is a bind button in the settings, so it can be another click or a key (the key puts in the hovered item). Soulbound items are skipped. While trading, this takes the click over from Bag item totals when both use the same one.
 

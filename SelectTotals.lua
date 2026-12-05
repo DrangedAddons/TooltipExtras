@@ -207,13 +207,24 @@ local function MouseOver()
   return GetMouseFocus and GetMouseFocus()
 end
 
+-- The tracked bag button under the cursor. While a mouse button is held the game can keep
+-- reporting the pressed button as the mouse focus, so this also checks each shown button's
+-- bounds.
+local function ButtonUnderMouse()
+  local f = MouseOver()
+  if f and buttons[f] ~= nil and f:IsMouseOver() then return f end
+  for btn in pairs(buttons) do
+    if btn:IsVisible() and btn:IsMouseOver() then return btn end
+  end
+end
+
 painter:SetScript("OnUpdate", function()
   if not painting or not ClickButton() or not IsMouseButtonDown(ClickButton()) then
     StopPainting()
     return
   end
-  local btn = MouseOver()
-  if not btn or buttons[btn] == nil then return end
+  local btn = ButtonUnderMouse()
+  if not btn then return end
   local key, entry = EntryOf(btn)
   if not key or painting.done[key] then return end
   painting.done[key] = true
@@ -259,6 +270,7 @@ BINDING_NAME_TOOLTIPEXTRAS_TOTALS = "Bag totals: add or remove hovered item"
 
 -- For TradeDrag.lua: the button under the mouse, and a tracked button's live bag and slot.
 ns.MouseOver = MouseOver
+ns.BagButtonUnderMouse = ButtonUnderMouse
 function ns.BagSlotOf(btn)
   if buttons[btn] == nil or buttons[btn] == "offline" then return end
   return Where(btn)
@@ -636,6 +648,14 @@ hooker:SetScript("OnEvent", function()
     local ok, all = pcall(Baganator.API.Skins.GetAllFrames)
     if ok and type(all) == "table" then
       for _, d in ipairs(all) do pcall(OnFrame, d) end
+    end
+  end
+  -- Blizzard's bags: their slot buttons exist from the start, so they're known before any
+  -- hover (a drag can't wait for tooltips, which don't show while a button is held).
+  for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+    for j = 1, (MAX_CONTAINER_ITEMS or 36) do
+      local b = _G["ContainerFrame" .. i .. "Item" .. j]
+      if b and b.GetBagID and b.HookScript and buttons[b] == nil then Track(b) end
     end
   end
   -- Other bag addons: a container slot button is picked up when its tooltip shows.
