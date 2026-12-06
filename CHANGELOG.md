@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.61.0
+- Quest rewards: a Dire Maul libram now also shows what its quest takes, priced like a recipe's reagents (the libram, the diamond and the other hand-ins, each with its auction price, and the total). Libram of Voracity lists it once, since all five arcana come from the same quest. Uses the existing "Librams and arcana" tick box.
+
 ## 0.60.4
 - Drag into trade is removed. The game doesn't let an addon put items into the trade window: after one went in, the trade took nothing else until a reload.
 

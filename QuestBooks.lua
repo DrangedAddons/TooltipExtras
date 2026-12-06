@@ -85,6 +85,19 @@ local ARCANUM_QUEST = {
   [11645] = "voracity", [11646] = "voracity", [11647] = "voracity", [11648] = "voracity", [11649] = "voracity",
   [18329] = "rapidity", [18330] = "focus", [18331] = "protection",
 }
+local LIBRAM_QUEST = {
+  [11732] = "rumination", [11733] = "constitution", [11734] = "tenacity", [11736] = "resilience",
+  [11737] = "voracity", [18332] = "rapidity", [18333] = "focus", [18334] = "protection",
+}
+
+-- a libram quest's hand-ins, priced like a recipe's reagents
+local function HandInCost(tooltip, quest)
+  local q = LIBRAM_HANDINS[quest]
+  local list = {}
+  for i, r in ipairs(q[2]) do list[i] = { r[1], r[2], ns.ItemName(r[1]) or r[3] } end
+  tooltip:AddLine(" ")
+  ns.CostList(tooltip, list, "Hand in for " .. q[1] .. ":", true)
+end
 
 local MODULE = {
   key = "questbooks",
@@ -92,15 +105,15 @@ local MODULE = {
   label = "Quest rewards",
   tip = "On an item that starts a quest, like the Dire Maul class books, Essence of Eranikus and "
     .. "raid boss trophies (Onyxia, Nefarian, Hakkar, Ossirian, C'Thun): what the quest gives you. "
-    .. "On a Dire Maul libram: the arcanum (head or leg enchant) Lorekeeper Lydros gives for it. "
+    .. "On a Dire Maul libram: the arcanum (head or leg enchant) Lorekeeper Lydros gives for it, and what its quest takes, priced. "
     .. "A single reward also shows as a second tooltip beside it. On an item a quest in your log wants: what you get "
     .. "for turning that quest in, item rewards and the ones you choose from. Linking the reward "
     .. "in chat is set under Chat links.",
   options = {
     { key = "show", label = "Quest starter items: what the quest gives", default = true },
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
-    { key = "arcana", label = "Arcana: what their libram quest takes, priced", default = true,
-      tip = "On an arcanum (head or leg enchant): the libram and the items its quest wants, each "
+    { key = "arcana", label = "Librams and arcana: what the libram quest takes, priced", default = true,
+      tip = "On a Dire Maul libram or its arcanum (head or leg enchant): the libram and the items its quest wants, each "
         .. "with its auction price, and the total." },
   },
 }
@@ -339,11 +352,7 @@ MODULE.OnItem = function(tooltip, id, db)
   local quest = ARCANUM_QUEST[id]
   if quest then
     if db.arcana == false or not ns.CostList then return false end
-    local q = LIBRAM_HANDINS[quest]
-    local list = {}
-    for i, r in ipairs(q[2]) do list[i] = { r[1], r[2], ns.ItemName(r[1]) or r[3] } end
-    tooltip:AddLine(" ")
-    ns.CostList(tooltip, list, "Hand in for " .. q[1] .. ":", true)
+    HandInCost(tooltip, quest)
     return true
   end
 
@@ -365,6 +374,8 @@ MODULE.OnItem = function(tooltip, id, db)
       linkable[#linkable + 1] = r[1]
     end
     if #libram == 1 then single = libram[1][1] end
+    -- once for the libram: Voracity's five arcana share one quest
+    if db.arcana ~= false and ns.CostList and LIBRAM_QUEST[id] then HandInCost(tooltip, LIBRAM_QUEST[id]) end
     added = true
   end
   local pick = db.show ~= false and CHOICES[id]
