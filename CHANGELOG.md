@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.62.0
+- Rep hand-in items: Kirin Tor. Hover a Mote of Unstable Magic for the rep bar and how many motes (and hand-ins) it takes to each standing, with the auction cost. More Unstable Magic gives 150 rep for 5 motes and is only offered below Honored, so the table stops at Honored and nothing past it is counted. At Honored it says the hand-ins are over. New tick box, on by default.
+
 ## 0.61.0
 - Quest rewards: a Dire Maul libram now also shows what its quest takes, priced like a recipe's reagents (the libram, the diamond and the other hand-ins, each with its auction price, and the total). Libram of Voracity lists it once, since all five arcana come from the same quest. Uses the existing "Librams and arcana" tick box.
 

@@ -17,7 +17,11 @@
 --     Economic Warfare (92811 Gorhak / 92812 Molkar): 5 Carved Centaur Totem, 750, repeatable
 --       to Exalted (Wowhead comment). Totems trade. Both clans take the same totem, so a totem
 --       shows the clan you stand higher with (both when level).
--- None of these list a rep cap for Forever; all are counted to Exalted.
+--   Kirin Tor (2740)
+--     More Unstable Magic (96602, Dalaran): 5 Mote of Unstable Magic, 150 and 65 silver. Only
+--       offered below Honored (Wowhead comments), so the last hand-in can carry you a little
+--       past 9,000 and nothing counts beyond it. Motes trade.
+-- The others list no rep cap for Forever and are counted to Exalted.
 -- Rep bonuses: ns.RepMultiplier (Diplomat, rep buffs).
 local ADDON, ns = ...
 
@@ -47,13 +51,18 @@ local FACTIONS = {
     key = "centaur", faction = 92, name = "Gelkis Clan Centaur",
     items = { { id = 254432, count = 5, rep = 750, short = "Centaur Totems", buy = true } },
   },
+  {
+    key = "kirintor", faction = 2740, name = "Kirin Tor",
+    cap = 9000, capName = "Honored", -- the quest is offered only below this
+    items = { { id = 274964, count = 5, rep = 150, short = "Motes", buy = true } },
+  },
 }
 
 local MODULE = {
   key = "rephandins",
   category = "reputation",
   label = "Rep hand-in items",
-  tip = "Hover a repeatable rep hand-in item: the faction's rep bar, how many you have, and how "
+  tip = "Hover a repeatable rep hand-in item (Timbermaw, Barkskin Burrow, the centaur clans, Kirin Tor up to Honored): the faction's rep bar, how many you have, and how "
     .. "many more of each hand-in item it takes to reach each standing above yours (hand-ins in "
     .. "grey). Items you can trade also show what the rest would cost on the auction house. "
     .. "Diplomat in the Legacy Tree (+2% a rank) and rep buffs count.",
@@ -61,6 +70,7 @@ local MODULE = {
     { key = "timbermaw", label = "Timbermaw Hold: feathers, beads, Legashi horns, Blackmaw pouches", default = true },
     { key = "barkskin", label = "Barkskin Burrow: Deadwood Tribal Beads, Ceremonial Mastic", default = true },
     { key = "centaur", label = "Magram and Gelkis: Carved Centaur Totems", default = true },
+    { key = "kirintor", label = "Kirin Tor: Mote of Unstable Magic (up to Honored)", default = true },
   },
 }
 ns.AddModule(MODULE)
@@ -112,20 +122,25 @@ local function WithUses(f, rep, mult)
   return rep + extra, extra
 end
 
--- rep after handing in every item you own
+-- rep after handing in every item you own; with a cap, hand-ins stop once you reach it
 local function Project(f, at, mult)
   local r = at
   for _, it in ipairs(f.items) do
-    r = r + math.floor(Owned(it.id) / it.count) * it.rep * mult
+    local n = math.floor(Owned(it.id) / it.count)
+    local per = it.rep * mult
+    if f.cap then
+      n = r < f.cap and math.min(n, math.ceil((f.cap - r) / per)) or 0
+    end
+    r = r + n * per
   end
   return r
 end
 
--- The standings above rep, at most four: the next three and Exalted.
-local function Targets(rep)
+-- The standings above rep, at most four: the next three and the last (Exalted, or the cap).
+local function Targets(rep, cap)
   local list = {}
   for _, s in ipairs(ns.STANDING_STEPS) do
-    if s[2] > rep then list[#list + 1] = s end
+    if s[2] > rep and (not cap or s[2] <= cap) then list[#list + 1] = s end
   end
   while #list > 4 do table.remove(list, #list - 1) end
   return list
@@ -154,7 +169,12 @@ local function Draw(tooltip, f, mult, hovered)
     end
   end
 
-  local cols = Targets(rep)
+  if f.cap and at >= f.cap then
+    tooltip:AddLine(GREY .. "No more hand-ins: the quest stops at " .. f.capName .. ".|r")
+    return true
+  end
+
+  local cols = Targets(rep, f.cap)
   local heads = { "Have" }
   for _, s in ipairs(cols) do heads[#heads + 1] = s[1] end
 
@@ -221,6 +241,7 @@ local function Draw(tooltip, f, mult, hovered)
     parts[#parts + 1] = table.concat(g.names, ", ") .. ": " .. g.count .. " for " .. rep1 .. " rep"
   end
   for _, p in ipairs(parts) do tooltip:AddLine(GREY .. "Per hand-in: " .. p .. "|r") end
+  if f.cap then tooltip:AddLine(GREY .. "Offered until " .. f.capName .. ".|r") end
   return true
 end
 
