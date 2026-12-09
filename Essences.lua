@@ -30,6 +30,9 @@ ns.AddModule({
     { key = "disenchant", label = "Disenchant value",
       tip = "On green, blue and purple weapons and armour: what it disenchants into, the chance "
         .. "of each, and the expected value at auction prices.", default = true },
+    { key = "sources", label = "Disenchanted from",
+      tip = "On a disenchanting material (dust, essence, shard, crystal): which gear gives it, by "
+        .. "quality, weapon or armour and item level, how many and the chance.", default = true },
   },
   label = "Enchanting",
   tip = "Essences. On a lesser: the profit from combining 3 into a greater. "
@@ -39,9 +42,10 @@ ns.AddModule({
     if db.disenchant ~= false and ns.DisenchantLines and ns.DisenchantLines(tooltip, id) then
       return true
     end
-    if db.swap == false then return false end
+    local added = db.sources ~= false and ns.DisenchantSources and ns.DisenchantSources(tooltip, id) or false
+    if db.swap == false then return added end
     local e = byItem[id]
-    if not e then return false end
+    if not e then return added end
     local lp, gp = ns.Price(e.lesser), ns.Price(e.greater)
     -- You sell whichever form you end up with, so the AH cut applies to both sides and the
     -- profit is the price gap times what you keep.

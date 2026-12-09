@@ -196,6 +196,107 @@ function ns.DisenchantLines(tooltip, id)
 end
 
 ----------------------------------------------------------------------------------------------
+-- The other way round: on a material, the gear that disenchants into it. One row per quality,
+-- weapon/armour and item level band, with the quantity and the chance. Neighbouring bands that
+-- give the same are joined, and weapon and armour rows that match become one "gear" row.
+
+local QUALITY = { [2] = "Green", [3] = "Blue", [4] = "Purple" }
+local QCOLOR = { [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 } }
+
+local sources -- material itemID -> { { quality, kind, low, high, minQty, maxQty, chance % }, ... }
+
+local function BuildSources()
+  sources = {}
+  for kind, byQ in pairs(DE) do
+    for q, rows in pairs(byQ) do
+      for _, row in ipairs(rows) do
+        local sum = 0
+        for i = 3, #row do sum = sum + row[i][2] end
+        for i = 3, #row do
+          local m = row[i]
+          local list = sources[m[1]] or {}
+          sources[m[1]] = list
+          list[#list + 1] = { q, kind, row[1], row[2], m[3], m[4], m[2] * 100 / sum }
+        end
+      end
+    end
+  end
+  local function same(a, b) -- same quality, quantity and chance
+    return a[1] == b[1] and a[5] == b[5] and a[6] == b[6] and math.abs(a[7] - b[7]) < 0.001
+  end
+  for id, list in pairs(sources) do
+    table.sort(list, function(a, b)
+      if a[1] ~= b[1] then return a[1] < b[1] end
+      if a[2] ~= b[2] then return a[2] < b[2] end
+      return a[3] < b[3]
+    end)
+    -- join touching level bands of one kind
+    local joined = {}
+    for _, r in ipairs(list) do
+      local last = joined[#joined]
+      if last and last[2] == r[2] and same(last, r) and last[4] + 1 >= r[3] then
+        last[4] = math.max(last[4], r[4])
+      else
+        joined[#joined + 1] = { unpack(r) }
+      end
+    end
+    -- armour and weapon rows that match exactly become one
+    local out, used = {}, {}
+    for i, r in ipairs(joined) do
+      if not used[i] then
+        for j = i + 1, #joined do
+          local o = joined[j]
+          if not used[j] and o[2] ~= r[2] and same(o, r) and o[3] == r[3] and o[4] == r[4] then
+            used[j], r = true, { r[1], "gear", r[3], r[4], r[5], r[6], r[7] }
+            break
+          end
+        end
+        out[#out + 1] = r
+      end
+    end
+    table.sort(out, function(a, b)
+      if a[1] ~= b[1] then return a[1] < b[1] end
+      if a[3] ~= b[3] then return a[3] < b[3] end
+      return a[2] < b[2]
+    end)
+    sources[id] = out
+  end
+end
+
+local KIND = { armor = "armour", weapon = "weapon", gear = "gear" }
+
+-- Adds the "Disenchanted from" rows for material id; true when it added any.
+function ns.DisenchantSources(tooltip, id)
+  if not sources then BuildSources() end
+  local list = sources[id]
+  if not list then return false end
+  local heads = { "item lvl", "qty", "chance" }
+  local rows = {}
+  for _, r in ipairs(list) do
+    rows[#rows + 1] = {
+      "  " .. QUALITY[r[1]] .. " " .. KIND[r[2]],
+      { r[4] >= 99 and (r[3] .. "+") or (r[3] .. "-" .. r[4]),
+        r[5] == r[6] and tostring(r[5]) or (r[5] .. "-" .. r[6]),
+        Chance(r[7]) },
+      QCOLOR[r[1]],
+    }
+  end
+  local samples = {}
+  for c = 1, #heads do
+    samples[c] = { heads[c] }
+    for _, r in ipairs(rows) do samples[c][#samples[c] + 1] = r[2][c] end
+  end
+  local GOLD, WHITE = { 1, 0.82, 0 }, { 1, 1, 1 }
+  tooltip:AddLine(" ")
+  ns.TextLine(tooltip, ns.ProfessionTag("Enchanting") .. "Disenchanted from", heads, samples,
+    1, 0.82, 0, { GOLD, GOLD, GOLD })
+  for _, r in ipairs(rows) do
+    ns.TextLine(tooltip, r[1], r[2], samples, r[3][1], r[3][2], r[3][3], { WHITE, WHITE, WHITE })
+  end
+  return true
+end
+
+----------------------------------------------------------------------------------------------
 -- Auctionator's own "Disenchant" line (under Vendor and Auction) only knows Warlords of Draenor
 -- and later gear, so it's blank on Forever. When it has no value, it gets ours instead. Nothing
 -- in Auctionator's files changes: its two lookups are wrapped at login.

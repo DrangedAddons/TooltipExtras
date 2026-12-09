@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.63.0
+- **Disenchanted from** (Enchanting): hover a disenchanting material (Strange Dust, the essences, shards, Nexus Crystal) to see which gear gives it. One row per quality and weapon or armour, with the item level range, how many you get and the chance, e.g. Large Brilliant Shard: green gear 56-65, 5%; blue gear 56+, 99.87%. Item level is the gear's item level, not its required level. Same table as Disenchant value. New option, on by default.
+
 ## 0.62.0
 - Rep hand-in items: Kirin Tor. Hover a Mote of Unstable Magic for the rep bar and how many motes (and hand-ins) it takes to each standing, with the auction cost. More Unstable Magic gives 150 rep for 5 motes and is only offered below Honored, so the table stops at Honored and nothing past it is counted. At Honored it says the hand-ins are over. New tick box, on by default.
 
