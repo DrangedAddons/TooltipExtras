@@ -40,6 +40,16 @@ local CHOICES = {
   [21220] = { 21504, 21507, 21505, 21506 }, -- Head of Ossirian: The Fall of Ossirian (8791)
   [21221] = { 21712, 21710, 21709 }, -- Eye of C'Thun: 8801, then The Savior of Kalimdor (8802)
 }
+-- their names (Wowhead Forever), shown until the game has loaded the item
+local NAMES = {
+  [18406] = "Onyxia Blood Talisman", [18403] = "Dragonslayer's Signet", [18404] = "Onyxia Tooth Pendant",
+  [19383] = "Master Dragonslayer's Medallion", [19366] = "Master Dragonslayer's Orb",
+  [19384] = "Master Dragonslayer's Ring", [19948] = "Zandalarian Hero Badge",
+  [19950] = "Zandalarian Hero Charm", [19949] = "Zandalarian Hero Medallion",
+  [21504] = "Charm of the Shifting Sands", [21507] = "Amulet of the Shifting Sands",
+  [21505] = "Choker of the Shifting Sands", [21506] = "Pendant of the Shifting Sands",
+  [21712] = "Amulet of the Fallen God", [21710] = "Cloak of the Fallen God", [21709] = "Ring of the Fallen God",
+}
 
 -- Dire Maul librams: Lorekeeper Lydros (Dire Maul North) takes the libram (with its quest's
 -- reagents) for an arcanum, a head or leg enchant. Voracity lets you pick the stat. Items and
@@ -162,17 +172,24 @@ function ns.LinkAll(tooltip, ids, hint)
 end
 
 
-local companion -- the second tooltip
+-- The second tooltips: one per reward, in a row beside the first. companions[1] carries the
+-- link hint on top.
+local companions = {}
+local shown = 0   -- how many are in use
+local owner       -- the tooltip they belong to
 local hooked = {}
 
-local function Companion()
-  if not companion then
-    companion = CreateFrame("GameTooltip", "TooltipExtrasRewardTooltip", UIParent, "GameTooltipTemplate")
-    companion:SetFrameStrata("TOOLTIP")
-    -- the link hint, in a small strip on top of the second tooltip
-    local h = CreateFrame("Frame", nil, companion, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    h:SetPoint("BOTTOMLEFT", companion, "TOPLEFT", 0, -1)
-    h:SetPoint("BOTTOMRIGHT", companion, "TOPRIGHT", 0, -1)
+local function Companion(n)
+  local c = companions[n]
+  if c then return c end
+  c = CreateFrame("GameTooltip", "TooltipExtrasRewardTooltip" .. (n == 1 and "" or n), UIParent, "GameTooltipTemplate")
+  c:SetFrameStrata("TOOLTIP")
+  companions[n] = c
+  if n == 1 then
+    -- the link hint, in a small strip on top of the first one
+    local h = CreateFrame("Frame", nil, c, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    h:SetPoint("BOTTOMLEFT", c, "TOPLEFT", 0, -1)
+    h:SetPoint("BOTTOMRIGHT", c, "TOPRIGHT", 0, -1)
     h:SetHeight(18)
     if h.SetBackdrop then
       h:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -183,30 +200,37 @@ local function Companion()
     h.text:SetPoint("LEFT", 6, 0)
     h.text:SetPoint("RIGHT", -6, 0)
     h.text:SetJustifyH("LEFT")
-    companion.hint = h
+    c.hint = h
   end
-  return companion
+  return c
 end
 
 local function HideFor(tooltip)
-  if companion and companion.owner == tooltip then
-    companion.owner = nil
-    companion:Hide()
+  if owner == tooltip then
+    owner = nil
+    for i = 1, shown do companions[i]:Hide() end
+    shown = 0
   end
 end
 
--- right of the book's tooltip, or left when there's no room
+-- in a row to the right of the first tooltip, or to the left when they don't fit
 local function Place(tooltip)
-  local c = companion
-  c:ClearAllPoints()
   -- sizes can be secret in combat, and comparing them errors there: default to the right
   local ok, flip = pcall(function()
-    return (tooltip:GetRight() or 0) + (c:GetWidth() or 0) + 4 > (UIParent:GetRight() or GetScreenWidth())
+    local w = 0
+    for i = 1, shown do w = w + (companions[i]:GetWidth() or 0) + 2 end
+    return (tooltip:GetRight() or 0) + w + 2 > (UIParent:GetRight() or GetScreenWidth())
   end)
-  if ok and flip then
-    c:SetPoint("TOPRIGHT", tooltip, "TOPLEFT", -2, 0)
-  else
-    c:SetPoint("TOPLEFT", tooltip, "TOPRIGHT", 2, 0)
+  local prev = tooltip
+  for i = 1, shown do
+    local c = companions[i]
+    c:ClearAllPoints()
+    if ok and flip then
+      c:SetPoint("TOPRIGHT", prev, "TOPLEFT", -2, 0)
+    else
+      c:SetPoint("TOPLEFT", prev, "TOPRIGHT", 2, 0)
+    end
+    prev = c
   end
 end
 
@@ -217,7 +241,8 @@ local function Link(id)
   if not link and C_Item and C_Item.RequestLoadItemDataByID then
     C_Item.RequestLoadItemDataByID(id) -- named on the next hover
   end
-  return link or ("item " .. id)
+  if link then return link end
+  return NAMES[id] and ("|cffa335ee[" .. NAMES[id] .. "]|r") or ("item " .. id)
 end
 
 -- Item rewards of a quest in your log: fixed { {id, count} }, choices { {id, count} }.
@@ -315,20 +340,28 @@ local function LogRewards(q)
   return fixed, choices
 end
 
-local function Show(tooltip, reward)
-  -- the second tooltip only beside the mouseover and chat-link tooltips
+-- rewards: one itemID or a list of them, each in its own tooltip beside this one
+local function Show(tooltip, rewards)
+  -- only beside the mouseover and chat-link tooltips
   if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
-  local c = Companion()
-  c.owner = tooltip
-  c:SetOwner(tooltip, "ANCHOR_NONE")
-  c:SetItemByID(reward)
-  c:Show()
-  ns.AddLinkTargets(tooltip, { reward })
+  if type(rewards) ~= "table" then rewards = { rewards } end
+  HideFor(owner)
+  owner = tooltip
+  for i, id in ipairs(rewards) do
+    local c = Companion(i)
+    c:SetOwner(tooltip, "ANCHOR_NONE")
+    c:SetItemByID(id)
+    c:Show()
+  end
+  shown = #rewards
+  ns.AddLinkTargets(tooltip, rewards)
+  local hint = companions[1].hint
   if LinkOn() then
-    c.hint.text:SetText("|cffffd100" .. LinkClickText() .. "|r |cffccccccto link in chat|r")
-    c.hint:Show()
+    hint.text:SetText("|cffffd100" .. LinkClickText() .. "|r |cffccccccto link "
+      .. (#rewards > 1 and "all of these" or "in chat") .. (#rewards > 1 and " in chat|r" or "|r"))
+    hint:Show()
   else
-    c.hint:Hide()
+    hint:Hide()
   end
   Place(tooltip)
   if not hooked[tooltip] then
@@ -338,7 +371,7 @@ local function Show(tooltip, reward)
     pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", HideFor)
     -- the first tooltip grows after this runs (more lines): place again once it has
     tooltip:HookScript("OnSizeChanged", function(self)
-      if companion and companion.owner == self and companion:IsShown() then Place(self) end
+      if owner == self and shown > 0 then Place(self) end
     end)
   end
 end
@@ -379,12 +412,14 @@ MODULE.OnItem = function(tooltip, id, db)
     added = true
   end
   local pick = db.show ~= false and CHOICES[id]
+  local several -- rewards to show side by side
   if pick then
     tooltip:AddLine("Quest reward, choose one of:", 1, 0.82, 0)
     for _, r in ipairs(pick) do
       tooltip:AddLine("  " .. Link(r), 1, 1, 1)
       linkable[#linkable + 1] = r
     end
+    several = pick
     added = true
   end
 
@@ -417,7 +452,9 @@ MODULE.OnItem = function(tooltip, id, db)
 
   -- No HideFor otherwise: OnTooltipCleared already hid it, and another module (Darkmoon cards)
   -- may have shown it for this item.
-  if single then
+  if several then
+    Show(tooltip, several) -- the hint sits on top of the first
+  elseif single then
     Show(tooltip, single) -- the hint sits on top of it
   elseif #linkable > 0 then
     ns.LinkAll(tooltip, linkable, true)

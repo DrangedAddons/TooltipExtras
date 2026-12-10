@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.64.0
+- Quest rewards: raid trophies with a choice of reward (Head of Onyxia, Head of Nefarian, Heart of Hakkar, Head of Ossirian, Eye of C'Thun) now show every reward's full tooltip, side by side next to the trophy's, so you can compare them. The link hint sits on top of the first.
+- Their names show even before the game has loaded the items, instead of "item 18406".
+
 ## 0.63.0
 - **Disenchanted from** (Enchanting): hover a disenchanting material (Strange Dust, the essences, shards, Nexus Crystal) to see which gear gives it. One row per quality and weapon or armour, with the item level range, how many you get and the chance, e.g. Large Brilliant Shard: green gear 56-65, 5%; blue gear 56+, 99.87%. Item level is the gear's item level, not its required level. Same table as Disenchant value. New option, on by default.
 
