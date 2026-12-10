@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.65.0
+- **Tier tokens** (Classes): hover a Corrupted tier token (Helm, Pauldrons, Chestguard, Gloves, Leggings or Boots of the Warden, Sentinel or Harbinger) to see the tier piece it becomes for your class and talent spec, with its full tooltip beside the token's. Your spec is the talent group you've spent the most points in: Restoration gets the healing set, Protection the tank set, and so on. Feral druids get the cat set with 3 points in Shredding Attacks and the bear set otherwise. With no talents spent, or with "Only my spec's piece" unticked, every set for your class is shown. Tokens for other classes show nothing extra.
+
 ## 0.64.0
 - Quest rewards: raid trophies with a choice of reward (Head of Onyxia, Head of Nefarian, Heart of Hakkar, Head of Ossirian, Eye of C'Thun) now show every reward's full tooltip, side by side next to the trophy's, so you can compare them. The link hint sits on top of the first.
 - Their names show even before the game has loaded the items, instead of "item 18406".
