@@ -38,6 +38,7 @@ Profit is green, loss is red. It takes off the 5% auction house cut by default (
 ## Other
 - **Chat links:** hover a link in chat (item, recipe, spell, quest, achievement, currency) to see its tooltip without clicking. Recipe reagent lists show on these hovers too. With Chattynator, its own hover tooltips are used and get the reagent lists.
 
+- **Undermine crate buyer:** at Pix Xizzix, a panel beside the vendor buys as many Damaged Undermine Supply Crates as you ask for (or as many as your Reals and bag space allow) in one go.
 - **Best way to sell:** of Auctionator's Vendor, Auction and Disenchant lines, the one worth the most turns green (after the 5% auction house cut, if that's on).
 
 - **Skip the bind prompt:** looting a scourgestone, Skin of Shadow or Frayed Abomination Stitching in a group confirms the "will bind to you" prompt for you. One tick box per item.

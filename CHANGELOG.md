@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.66.0
+- **Undermine crate buyer** (Other): at Pix Xizzix (Stranglethorn Vale), a panel docks beside the vendor window for Damaged Undermine Supply Crates. It shows the price, your Tarnished Undermine Reals and how many crates they buy, your bag space, and how many you hold. Type a number or press Max, then Buy crates: it buys them one after another, waiting for each to arrive, and accepts the game's purchase confirmations while it runs. It stops on its own when it's done, when you run out of Reals or bag space, if the vendor stops selling, or when you close the vendor; Stop ends it early. New option, on by default.
+
 ## 0.65.0
 - **Tier tokens** (Classes): hover a Corrupted tier token (Helm, Pauldrons, Chestguard, Gloves, Leggings or Boots of the Warden, Sentinel or Harbinger) to see the tier piece it becomes for your class and talent spec, with its full tooltip beside the token's. Your spec is the talent group you've spent the most points in: Restoration gets the healing set, Protection the tank set, and so on. Feral druids get the cat set with 3 points in Shredding Attacks and the bear set otherwise. With no talents spent, or with "Only my spec's piece" unticked, every set for your class is shown. Tokens for other classes show nothing extra.
 
