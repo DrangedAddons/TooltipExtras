@@ -43,15 +43,7 @@ local function Rep(factionID)
   return nil
 end
 
-local function Commas(n)
-  if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
-  local s = tostring(n)
-  while true do
-    local k
-    s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
-    if k == 0 then return s end
-  end
-end
+local Commas = ns.Commas
 
 ns.AddModule({
   key = "clothrep",

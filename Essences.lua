@@ -37,7 +37,8 @@ ns.AddModule({
   label = "Enchanting",
   tip = "Essences. On a lesser: the profit from combining 3 into a greater. "
     .. "On a greater: the profit from splitting it into 3 lessers. "
-    .. "On gear: what it disenchants into and what that's worth.",
+    .. "On gear: what it disenchants into and what that's worth. "
+    .. "On a material: the gear it comes from.",
   OnItem = function(tooltip, id, db)
     if db.disenchant ~= false and ns.DisenchantLines and ns.DisenchantLines(tooltip, id) then
       return true

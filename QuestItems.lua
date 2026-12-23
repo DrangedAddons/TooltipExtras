@@ -154,12 +154,18 @@ local function Bags(id)
   return get and get(id) or 0
 end
 
--- "3/5" for item in quest q's log objectives, matched by the item's name in the text
-local function Progress(q, id)
-  local name = ns.ItemName(id) or (GetItemInfo and GetItemInfo(id)) or ItemField(id, "name")
-  if not (name and C_QuestLog and C_QuestLog.GetQuestObjectives) then return nil end
-  local objs = C_QuestLog.GetQuestObjectives(q)
-  if type(objs) ~= "table" then return nil end
+local function NameOf(id)
+  return ns.ItemName(id) or (GetItemInfo and GetItemInfo(id)) or ItemField(id, "name")
+end
+
+local function Objectives(q)
+  local objs = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(q)
+  return type(objs) == "table" and objs or nil
+end
+
+-- "3/5" for item id in a quest's log objectives, matched by the item's name in the text
+local function Progress(objs, id, name)
+  if not (name and objs) then return nil end
   for _, o in ipairs(objs) do
     -- "Linen Cloth: 3/10" or "3/10 Linen Cloth", exactly: so Linen Cloth doesn't match
     -- "Bolt of Linen Cloth"
@@ -212,31 +218,57 @@ local function Place(tooltip, text)
   end
 end
 
--- Quests in the log: { id, index } each
-local function LogQuests()
-  local out = {}
-  if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
-    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-      local info = C_QuestLog.GetInfo(i)
-      if info and not info.isHeader and info.questID and info.questID > 0 then
-        out[#out + 1] = { id = info.questID, index = i }
-      end
-    end
-  elseif GetNumQuestLogEntries and GetQuestLogTitle then
-    for i = 1, GetNumQuestLogEntries() do
-      local _, _, _, isHeader, _, _, _, q = GetQuestLogTitle(i)
-      if not isHeader and q and q > 0 then out[#out + 1] = { id = q, index = i } end
-    end
-  end
-  return out
-end
-
 -- the item a quest gives you to use (the button on the quest log / tracker)
 local function SpecialItem(logIndex)
   if not GetQuestLogSpecialItemInfo then return nil end
   local ok, link = pcall(GetQuestLogSpecialItemInfo, logIndex)
   return ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
 end
+
+local function ReadLog()
+  local out = {}
+  local function Add(q, index)
+    out[#out + 1] = { id = q, index = index, special = SpecialItem(index), objs = Objectives(q) }
+  end
+  if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+      local info = C_QuestLog.GetInfo(i)
+      if info and not info.isHeader and info.questID and info.questID > 0 then Add(info.questID, i) end
+    end
+  elseif GetNumQuestLogEntries and GetQuestLogTitle then
+    for i = 1, GetNumQuestLogEntries() do
+      local _, _, _, isHeader, _, _, _, q = GetQuestLogTitle(i)
+      if not isHeader and q and q > 0 then Add(q, i) end
+    end
+  end
+  return out
+end
+
+-- Quests in the log: { id, index, special = its usable item, objs = its objectives } each.
+-- Every item tooltip checks the whole log (and the keep window does it per item), so it's read
+-- once and kept until the log changes, 5 seconds at most. A log with objective text still
+-- loading is only kept for the frame.
+local log, logUntil
+local function LogQuests()
+  local now = GetTime()
+  if log and now <= logUntil then return log end
+  log = ReadLog()
+  local whole = true
+  for _, e in ipairs(log) do
+    for _, o in ipairs(e.objs or {}) do
+      if not o.text or o.text == "" then whole = false end
+    end
+  end
+  logUntil = whole and now + 5 or now
+  return log
+end
+
+local logEvents = CreateFrame("Frame")
+for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
+  "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD" }) do
+  pcall(logEvents.RegisterEvent, logEvents, e)
+end
+logEvents:SetScript("OnEvent", function() log = nil end)
 
 -- which of "Quest Item", "Soulbound", "Unique" the tooltip shows near the top
 local function Flags(tooltip)
@@ -287,16 +319,16 @@ local function Status(id, questLine, bound, unique)
   if keep then
     lines[1] = { keep ~= "" and ("Keep: " .. keep) or "On your keep list", BLUE[1], BLUE[2], BLUE[3] }
   end
-  local function Needed(q, verb)
+  local name = NameOf(id)
+  local function Needed(q, verb, p)
     listed[q] = true
     open = true
     -- blue even with more than enough: better to keep extras than invite a deleted stack
-    local p = Progress(q, id)
     lines[#lines + 1] = { verb .. QuestName(q) .. (p and (" (" .. p .. ")") or ""), BLUE[1], BLUE[2], BLUE[3] }
   end
   for _, q in ipairs(quests and Sorted(quests) or {}) do
     if OnQuest(q) then
-      Needed(q, "Needed for ")
+      Needed(q, "Needed for ", Progress(Objectives(q), id, name))
     elseif not Done(q) and ForMe(q) then
       waiting[#waiting + 1] = q
     end
@@ -307,10 +339,11 @@ local function Status(id, questLine, bound, unique)
   -- quest gives you to use.
   for _, e in ipairs(LogQuests()) do
     if not listed[e.id] then
-      if SpecialItem(e.index) == id then
-        Needed(e.id, "Used for ")
-      elseif Progress(e.id, id) then
-        Needed(e.id, "Needed for ")
+      local p = Progress(e.objs, id, name)
+      if e.special == id then
+        Needed(e.id, "Used for ", p)
+      elseif p then
+        Needed(e.id, "Needed for ", p)
       end
     end
   end
@@ -369,8 +402,9 @@ function ns.LogQuestsFor(id)
   for _, q in ipairs(index and index[id] and Sorted(index[id]) or {}) do
     if OnQuest(q) then Add(q) end
   end
+  local name = NameOf(id)
   for _, e in ipairs(LogQuests()) do
-    if SpecialItem(e.index) == id or Progress(e.id, id) then Add(e.id) end
+    if e.special == id or Progress(e.objs, id, name) then Add(e.id) end
   end
   return out
 end
@@ -405,13 +439,12 @@ ns.slash.quest = function(arg)
   end
   print(p .. id .. " used by: " .. (#list > 0 and table.concat(list, ", ") or "none")
     .. "; starts: " .. tostring(ItemField(id, "startQuest")))
-  local log = {}
+  local match, name = {}, NameOf(id)
   for _, e in ipairs(LogQuests()) do
-    local special = SpecialItem(e.index)
-    local prog = Progress(e.id, id)
-    if special == id or prog then log[#log + 1] = e.id .. (prog and (" " .. prog) or " use") end
+    local prog = Progress(e.objs, id, name)
+    if e.special == id or prog then match[#match + 1] = e.id .. (prog and (" " .. prog) or " use") end
   end
-  print(p .. "quest log: " .. #LogQuests() .. " quests" .. (#log > 0 and (", match " .. table.concat(log, ", ")) or ", no match"))
+  print(p .. "quest log: " .. #LogQuests() .. " quests" .. (#match > 0 and (", match " .. table.concat(match, ", ")) or ", no match"))
 end
 
 local login = CreateFrame("Frame")

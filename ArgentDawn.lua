@@ -45,25 +45,12 @@ local function Rep()
   end
 end
 
-local function Commas(n)
-  if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
-  local s = tostring(n)
-  while true do
-    local k
-    s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
-    if k == 0 then return s end
-  end
-end
+local Commas = ns.Commas
 
 local function HandIns(n) return Commas(n) .. (n == 1 and " hand-in" or " hand-ins") end
 
 -- in bags and bank together (all can be handed in after a bank trip), and the bank's share
-local function Owned(id)
-  local get = C_Item and C_Item.GetItemCount or GetItemCount
-  if not get then return 0, 0 end
-  local bags, all = get(id) or 0, get(id, true) or 0
-  return all, math.max(0, all - bags)
-end
+local Owned = ns.Owned
 
 -- rep per hand-in: "25", "26.5"
 local function RepEach(per) return (string.format("%.1f", per):gsub("%.0$", "")) end

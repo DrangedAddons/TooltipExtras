@@ -66,6 +66,10 @@ ns.AddModule({
   options = { { key = "results", label = "Possible deciphered scrolls", default = true } },
   OnItem = function(tooltip, id, db)
     if db.results == false then return false end
+    -- gear is never a scroll: don't read through its (long) tooltip
+    local info = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    local class = info and select(6, info(id))
+    if class == 2 or class == 4 then return false end
     local tier = ComprehensionTier(tooltip)
     local pool = tier and POOLS[tier]
     if not pool then return false end

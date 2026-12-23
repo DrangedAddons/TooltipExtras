@@ -138,9 +138,14 @@ local run -- { slot, id, target, bought, start, waitFrom, waited }
 local panel
 local Refresh
 
+-- the fallback for Check when no bag event comes; shown (so running) only during a run
+local tick = CreateFrame("Frame")
+tick:Hide()
+
 local function Stop(msg)
   if run and msg then ns.Print(msg) end
   run = nil
+  tick:Hide()
   if panel then Refresh() end
 end
 
@@ -180,8 +185,15 @@ local function Start(target)
   local i = FindCrate()
   if not i or target <= 0 then return end
   run = { id = CrateID(i), target = target, bought = 0 }
+  tick:Show()
   Step()
 end
+
+local elapsed = 0
+tick:SetScript("OnUpdate", function(_, dt)
+  elapsed = elapsed + dt
+  if elapsed > 0.25 then elapsed = 0 Check() end
+end)
 
 -- The game's "are you sure" popups for currency and costly purchases: accepted while running.
 local CONFIRM = {
@@ -205,6 +217,10 @@ end
 
 local want -- the number in the box; nil = as many as you can
 
+-- what changes the numbers; registered only while the panel is open
+local ev = CreateFrame("Frame")
+local CHANGES = { "MERCHANT_UPDATE", "BAG_UPDATE_DELAYED", "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY" }
+
 local function Build()
   panel = UI.Window({ name = "TooltipExtrasCrateBuyer", title = "Supply crates", width = 270, height = 236 })
   local b = panel.body
@@ -227,8 +243,7 @@ local function Build()
   local lbl = UI.Text(b, "Buy", "GameFontNormal")
   lbl:SetPoint("TOPLEFT", 0, -112)
   panel.box = UI.Edit(b, 44, true, function()
-    local i = FindCrate()
-    local can = i and Afford(i) or 0
+    local can = panel.can or 0 -- as of the last Refresh
     return math.min(want or can, can)
   end, function(v) want = math.max(0, v) end)
   panel.box:SetPoint("LEFT", lbl, "RIGHT", 12, 0)
@@ -254,7 +269,10 @@ local function Build()
   panel.status:SetPoint("LEFT", panel.go, "RIGHT", 10, 0)
   panel.status:SetPoint("RIGHT", 0, 0)
 
-  panel:HookScript("OnHide", function() if run then Stop("crate buying stopped.") end end)
+  panel:HookScript("OnHide", function()
+    for _, e in ipairs(CHANGES) do pcall(ev.UnregisterEvent, ev, e) end
+    if run then Stop("crate buying stopped.") end
+  end)
 end
 
 local GREY, GOLD, RED = "|cff9d9d9d", "|cffffd100", "|cffff6060"
@@ -264,6 +282,7 @@ function Refresh()
   local i = FindCrate()
   if not i then panel:Hide() return end
   local can, byCost, room, costs, gold = Afford(i)
+  panel.can = can
   local id = CrateID(i)
   local tex = GetMerchantItemInfo and select(2, GetMerchantItemInfo(i))
   panel.icon:SetTexture(tex or (id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or 134400)
@@ -304,15 +323,12 @@ local function ShowPanel()
   else
     panel:SetPoint("CENTER")
   end
+  for _, e in ipairs(CHANGES) do pcall(ev.RegisterEvent, ev, e) end
   panel:Show()
   Refresh()
 end
 
-local ev = CreateFrame("Frame")
-for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "MERCHANT_UPDATE", "BAG_UPDATE_DELAYED",
-  "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY" }) do
-  pcall(ev.RegisterEvent, ev, e)
-end
+for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, e)
   if e == "MERCHANT_SHOW" then
     want = nil
@@ -324,13 +340,4 @@ ev:SetScript("OnEvent", function(_, e)
     if run then Check() end
     if panel and panel:IsShown() then Refresh() end
   end
-end)
-
--- the fallback for Check when no bag event comes
-local tick = CreateFrame("Frame")
-local elapsed = 0
-tick:SetScript("OnUpdate", function(_, dt)
-  if not run then return end
-  elapsed = elapsed + dt
-  if elapsed > 0.25 then elapsed = 0 Check() end
 end)

@@ -121,6 +121,7 @@ local function EntryOf(btn)
 end
 
 local function IsMarked(btn)
+  if count <= 0 then return false end
   local key, _, _, str = SlotOf(btn)
   local s = key and selected[key]
   return s ~= nil and (not s.offline or s.str == str)
@@ -183,10 +184,7 @@ local function Set(key, add, entry)
   return false
 end
 
-local function Changed()
-  Repaint()
-  Update()
-end
+local function Changed() Update(true) end -- repaints the marks too
 
 -- Alt + press on a slot marks it, or unmarks it if it was marked. Keep the button held and move
 -- over other slots to do the same to each (the first slot decides mark or unmark). It works on
@@ -219,7 +217,8 @@ local function ButtonUnderMouse()
 end
 
 painter:SetScript("OnUpdate", function()
-  if not painting or not ClickButton() or not IsMouseButtonDown(ClickButton()) then
+  local held = painting and ClickButton()
+  if not held or not IsMouseButtonDown(held) then
     StopPainting()
     return
   end
@@ -499,10 +498,7 @@ local function Build()
     end)
   combine:SetPoint("BOTTOMLEFT", 0, -1)
   combine:Refresh()
-  local clear = UI.Button(body, "Clear", 90, 22, function()
-    Clear()
-    Update()
-  end)
+  local clear = UI.Button(body, "Clear", 90, 22, function() f:Hide() end) -- OnHide clears
   clear:SetPoint("BOTTOMRIGHT", 0, 0)
   f:HookScript("OnHide", Clear)
   -- Prices and stacks change while it's open (selling, stacking, a fresh scan).
@@ -510,7 +506,8 @@ local function Build()
   -- bank slots change and become unreadable without a BAG_UPDATE_DELAYED
   for _, e in ipairs({ "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_CLOSED" }) do pcall(f.RegisterEvent, f, e) end
   f:SetScript("OnEvent", function(_, event)
-    if event == "BANKFRAME_CLOSED" then C_Timer.After(0, Update) else Update() end
+    if count <= 0 then return end
+    if event == "BANKFRAME_CLOSED" then C_Timer.After(0, function() Update() end) else Update() end
   end)
   return f
 end
@@ -550,18 +547,19 @@ end
 
 local function Plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
 
-function Update()
-  if count <= 0 then
-    count = 0
-    if window and window:IsShown() then window:Hide() end
-    return
-  end
+-- Nothing marked: close the window, which clears the marks. changed: marks need a repaint even
+-- if it was closed already.
+local function Close(changed)
+  count = 0
+  if window and window:IsShown() then window:Hide() elseif changed then Repaint() end
+end
+
+-- changed: the selection changed, so the marks are repainted even when nothing is left
+function Update(changed)
+  if count <= 0 then return Close(changed) end
   window = window or Build()
   local t = Totals()
-  if count <= 0 then
-    window:Hide()
-    return
-  end
+  if count <= 0 then return Close(changed) end
   Repaint()
   window.summary:SetText(Plural(t.items, "item") .. " selected, best value first. "
     .. BEST .. "Green|r is each item's best way to sell.")
@@ -592,8 +590,13 @@ end
 -- EllesmereUI Bags: called for every slot it paints, with { bag, slot, info }.
 local function Paint(btn, data)
   if type(data) ~= "table" or not data.bag or not data.slot then return end
-  Track(btn, { bag = data.bag, slot = data.slot })
-  Mark(btn, selected[KeyOf(data.bag, data.slot)] ~= nil)
+  local where = buttons[btn]
+  if type(where) == "table" then
+    where.bag, where.slot = data.bag, data.slot
+  else
+    Track(btn, { bag = data.bag, slot = data.slot })
+  end
+  Mark(btn, count > 0 and selected[KeyOf(data.bag, data.slot)] ~= nil)
 end
 
 local hooker = CreateFrame("Frame")

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.66.1
+- Less work per tooltip, same lines as before. The quest log is read once and reused until it changes (5 seconds at most), where every item tooltip used to read all of it twice.
+- Column widths are measured once and remembered, so tables (Argent Dawn, rep hand-ins, disenchant, Darkmoon, recipes) draw with far less measuring.
+- Items to keep: the window refreshes once for a burst of bag or bank changes, and it only listens for them while it's open. Moving things around in the bank no longer rescans the bank for every slot.
+- Bag item totals: marks are repainted once per change, and bag redraws cost almost nothing while nothing is marked.
+- Undermine crate buyer: nothing runs in the background away from the vendor.
+- The Enchanting setting's tooltip now mentions "Disenchanted from".
+
 ## 0.66.0
 - **Undermine crate buyer** (Other): at Pix Xizzix (Stranglethorn Vale), a panel docks beside the vendor window for Damaged Undermine Supply Crates. It shows the price, your Tarnished Undermine Reals and how many crates they buy, your bag space, and how many you hold. Type a number or press Max, then Buy crates: it buys them one after another, waiting for each to arrive, and accepts the game's purchase confirmations while it runs. It stops on its own when it's done, when you run out of Reals or bag space, if the vendor stops selling, or when you close the vendor; Stop ends it early. New option, on by default.
 

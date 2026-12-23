@@ -577,37 +577,50 @@ local function Build()
     f.Update()
   end)
 
-  f:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-  f:RegisterEvent("BAG_UPDATE_DELAYED")
+  -- only while it's open
+  f:HookScript("OnShow", function(self)
+    self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    self:RegisterEvent("BAG_UPDATE_DELAYED")
+  end)
+  f:HookScript("OnHide", function(self) self:UnregisterAllEvents() end)
   local pending
-  f:SetScript("OnEvent", function(self)
+  function f.Queue()
+    local self = f
     if not self:IsShown() or pending then return end
-    -- item info arrives in bursts: one refresh for the lot
+    -- item info and bank slots arrive in bursts: one refresh for the lot
     pending = true
     C_Timer.After(0.2, function()
       pending = nil
       if self:IsShown() then self.Update() end
     end)
-  end)
+  end
+  f:SetScript("OnEvent", f.Queue)
   return f
 end
 
--- bank snapshot
+-- Bank snapshot: on opening the bank and after changes while it's open. Moving items sends one
+-- event per slot, so a burst is saved once, on the next frame.
 local bankEvents = CreateFrame("Frame")
+local CHANGES = { "PLAYERBANKSLOTS_CHANGED", "BAG_UPDATE_DELAYED" }
 bankEvents:RegisterEvent("BANKFRAME_OPENED")
 bankEvents:RegisterEvent("BANKFRAME_CLOSED")
-bankEvents:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
-bankEvents:RegisterEvent("BAG_UPDATE_DELAYED")
-bankEvents:SetScript("OnEvent", function(_, event)
+local saving
+bankEvents:SetScript("OnEvent", function(self, event)
   if event == "BANKFRAME_OPENED" then
     atBank = true
+    for _, e in ipairs(CHANGES) do pcall(self.RegisterEvent, self, e) end
     SaveBank()
   elseif event == "BANKFRAME_CLOSED" then
     atBank = false
-  else
-    SaveBank()
+    for _, e in ipairs(CHANGES) do pcall(self.UnregisterEvent, self, e) end
+  elseif not saving then
+    saving = true
+    C_Timer.After(0, function()
+      saving = nil
+      SaveBank()
+    end)
   end
-  Refresh()
+  if window then window.Queue() end
 end)
 
 function ns.OpenKeepList()

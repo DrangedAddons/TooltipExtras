@@ -97,15 +97,7 @@ local function Rep(faction)
   end
 end
 
-local function Commas(n)
-  if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
-  local s = tostring(n)
-  while true do
-    local k
-    s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
-    if k == 0 then return s end
-  end
-end
+local Commas = ns.Commas
 
 -- bags and bank together: all of it can be handed in after a bank trip
 local function Owned(id)

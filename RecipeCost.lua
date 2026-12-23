@@ -34,6 +34,8 @@ end
 -- to and including the first colon.
 local PREFIX = (type(SPELL_REAGENTS) == "string" and SPELL_REAGENTS:match("^([^:]+:)")) or "Reagents:"
 
+local LINE_PATTERN = "^" .. PREFIX:gsub("%p", "%%%0") .. "%s*(.*)$"
+
 -- Strips colour codes and turns the "|n" line-break escape (Forever's "Reagents: |n<list>")
 -- into a real newline.
 local function Plain(text)
@@ -166,7 +168,7 @@ local function OnLine(tooltip, line)
     tooltip:AddLine(PREFIX, 1, 1, 1) -- put back the header we skipped
     return
   end
-  local rest = text:match("^" .. PREFIX:gsub("%p", "%%%0") .. "%s*(.*)$")
+  local rest = text:match(LINE_PATTERN)
   if not rest then return end
   ns.Debug("reagent line found, enabled:", Enabled(), "list:", rest:sub(1, 40))
   if not Enabled() then return end
@@ -190,7 +192,7 @@ if TooltipDataProcessor and TooltipDataProcessor.AddLinePreCall then
   local lineType = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.None or 0
   local warned = false
   TooltipDataProcessor.AddLinePreCall(lineType, function(tooltip, line)
-    if OurTooltip(tooltip) then
+    if ns.debug and OurTooltip(tooltip) then
       ns.Debug("line hook:", line and line.type, line and type(line.leftText) == "string" and line.leftText:sub(1, 30))
     end
     local ok, skip = pcall(OnLine, tooltip, line)

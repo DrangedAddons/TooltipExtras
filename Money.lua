@@ -21,26 +21,54 @@ local ICONS = {
 }
 local GAP, SEP, COLSEP = 2, 4, 14 -- digits to icon, icon to next slot, column to column
 
+-- Text widths in the tooltip font, measured once each: every row of a table asks for the same
+-- strings again. Kept for one font, size and UI scale; a change starts over.
 local measure
-local function DigitWidth(font, size, flags)
-  if not measure then
-    measure = UIParent:CreateFontString(nil, "OVERLAY")
-    measure:Hide()
+local style = {}   -- font, size, flags, scale the widths below belong to
+local widths, held = {}, 0
+local MAX_WIDTHS = 1000
+
+-- The tooltip's font, for a line about to be measured: font, size, flags.
+local function Font()
+  local font, size, flags = GameTooltipText:GetFont()
+  size = math.floor(size + 0.5)
+  local scale = UIParent:GetEffectiveScale()
+  if font ~= style.font or size ~= style.size or flags ~= style.flags or scale ~= style.scale then
+    style.font, style.size, style.flags, style.scale = font, size, flags, scale
+    if not measure then
+      measure = UIParent:CreateFontString(nil, "OVERLAY")
+      measure:Hide()
+    end
+    measure:SetFont(font, size, flags)
+    widths, held = {}, 0
   end
-  measure:SetFont(font, size, flags)
+  return font, size, flags
+end
+
+local function Width(text)
+  local w = widths[text]
+  if w then return w end
+  measure:SetText(text)
+  w = measure:GetStringWidth()
+  -- 0 for real text: the font isn't loaded yet, so ask again next time
+  if w > 0 then
+    if held >= MAX_WIDTHS then widths, held = {}, 0 end
+    widths[text], held = w, held + 1
+  end
+  return w
+end
+
+-- the widest digit
+local function DigitWidth()
   local w = 0
-  for d = 0, 9 do
-    measure:SetText(tostring(d))
-    w = math.max(w, measure:GetStringWidth())
-  end
+  for d = 0, 9 do w = math.max(w, Width(tostring(d))) end
   return math.ceil(w)
 end
 
 -- Font, slot widths per column and the total width for a set of columns.
 local function Layout(goldDigits)
-  local font, size, flags = GameTooltipText:GetFont()
-  size = math.floor(size + 0.5)
-  local dw = DigitWidth(font, size, flags)
+  local font, size, flags = Font()
+  local dw = DigitWidth()
   local cols, total = {}, 0
   for c, gd in ipairs(goldDigits) do
     local slots = { gd * dw, 2 * dw, 2 * dw }
@@ -103,16 +131,8 @@ local function Column(o, c)
   return col
 end
 
--- Adds the line with a spacer and returns its overlay, with each column's anchor frame placed
--- (right to left from the line's right edge) and everything in it hidden.
--- A thin rule across the tooltip on a short line of its own, height pixels tall (default 8),
--- to split one block of lines from the next.
-function ns.Divider(tooltip, height)
-  height = height or 8
-  tooltip:AddLine("|T" .. SPACER .. ":" .. height .. ":1|t")
-  local left = tooltip:GetName() and _G[tooltip:GetName() .. "TextLeft" .. tooltip:NumLines()]
-  if not left then return end
-  local o = Overlay(tooltip)
+-- Hides whatever a reused overlay's columns showed last time.
+local function HideColumns(o)
   for _, col in pairs(o.cols) do
     col.anchor:Hide()
     col.label:Hide()
@@ -121,6 +141,17 @@ function ns.Divider(tooltip, height)
       col.icon[i]:Hide()
     end
   end
+end
+
+-- A thin rule across the tooltip on a short line of its own, height pixels tall (default 8),
+-- to split one block of lines from the next.
+function ns.Divider(tooltip, height)
+  height = height or 8
+  tooltip:AddLine("|T" .. SPACER .. ":" .. height .. ":1|t")
+  local left = tooltip:GetName() and _G[tooltip:GetName() .. "TextLeft" .. tooltip:NumLines()]
+  if not left then return end
+  local o = Overlay(tooltip)
+  HideColumns(o)
   o:ClearAllPoints()
   o:SetPoint("LEFT", left, "LEFT", 0, 0)
   o:SetPoint("RIGHT", tooltip, "RIGHT", -10, 0)
@@ -142,14 +173,7 @@ function ns.RepBar(tooltip, now, proj, text, r, g, b)
   local left = tooltip:GetName() and _G[tooltip:GetName() .. "TextLeft" .. tooltip:NumLines()]
   if not left then return end
   local o = Overlay(tooltip)
-  for _, col in pairs(o.cols) do
-    col.anchor:Hide()
-    col.label:Hide()
-    for i = 1, 3 do
-      col.text[i]:Hide()
-      col.icon[i]:Hide()
-    end
-  end
+  HideColumns(o)
   o:ClearAllPoints()
   o:SetPoint("LEFT", left, "LEFT", 0, 0)
   o:SetPoint("RIGHT", tooltip, "RIGHT", -10, 0)
@@ -191,6 +215,8 @@ function ns.RepBar(tooltip, now, proj, text, r, g, b)
   o:Show()
 end
 
+-- Adds the line with a spacer and returns its overlay, with each column's anchor frame placed
+-- (right to left from the line's right edge) and everything in it hidden.
 local function PlaceLine(tooltip, left, L, lr, lg, lb)
   tooltip:AddDoubleLine(left, "|T" .. SPACER .. ":" .. L.size .. ":" .. L.total .. "|t", lr, lg, lb, 1, 1, 1)
   local right = tooltip:GetName() and _G[tooltip:GetName() .. "TextRight" .. tooltip:NumLines()]
@@ -199,15 +225,7 @@ local function PlaceLine(tooltip, left, L, lr, lg, lb)
   o:ClearAllPoints()
   o:SetPoint("RIGHT", right, "RIGHT", 0, 0)
   o:SetSize(L.total, L.size)
-  if o.divider then o.divider:Hide() end
-  for _, col in pairs(o.cols) do
-    col.anchor:Hide()
-    col.label:Hide()
-    for i = 1, 3 do
-      col.text[i]:Hide()
-      col.icon[i]:Hide()
-    end
-  end
+  HideColumns(o)
   local x = 0
   for c = #L.cols, 1, -1 do
     local col = Column(o, c)
@@ -220,36 +238,38 @@ local function PlaceLine(tooltip, left, L, lr, lg, lb)
   return o
 end
 
+-- one amount in column col, laid out by spec (its entry in L.cols)
+local function DrawMoney(col, spec, L, copper, r, g, b)
+  copper = math.max(0, math.floor(copper + 0.5))
+  local parts = { math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100 }
+  -- The biggest coin with a value leads: coins above it are left blank (slot kept, so the
+  -- column stays put) and it isn't zero-padded. Coins below it show two digits.
+  local lead = parts[1] > 0 and 1 or (parts[2] > 0 and 2 or 3)
+  if lead < spec.first then lead = spec.first end
+  local anchor, point, offset = col.anchor, "RIGHT", 0
+  for i = 3, spec.first, -1 do
+    local t, icon = col.text[i], col.icon[i]
+    icon:ClearAllPoints()
+    icon:SetSize(L.size, L.size)
+    icon:SetPoint("RIGHT", anchor, point, offset, 0)
+    t:ClearAllPoints()
+    t:SetFont(L.font, L.size, L.flags)
+    t:SetWidth(spec.slots[i])
+    t:SetPoint("RIGHT", icon, "LEFT", -GAP, 0)
+    t:SetText(i == lead and tostring(parts[i]) or string.format("%02d", parts[i]))
+    t:SetTextColor(r, g, b)
+    t:SetShown(i >= lead)
+    icon:SetShown(i >= lead)
+    anchor, point, offset = t, "LEFT", -SEP
+  end
+end
+
 function ns.MoneyLine(tooltip, left, amounts, goldDigits, lr, lg, lb, r, g, b)
   local L = Layout(goldDigits)
   local o = PlaceLine(tooltip, left, L, lr, lg, lb)
   if not o then return end
   for c, spec in ipairs(L.cols) do
-    local col = o.cols[c]
-    local copper = amounts[c]
-    if copper then
-      copper = math.max(0, math.floor(copper + 0.5))
-      local parts = { math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100 }
-      -- The biggest coin with a value leads: coins above it are left blank (slot kept, so the
-      -- column stays put) and it isn't zero-padded. Coins below it show two digits.
-      local lead = parts[1] > 0 and 1 or (parts[2] > 0 and 2 or 3)
-      local anchor, point, offset = col.anchor, "RIGHT", 0
-      for i = 3, spec.first, -1 do
-        local t, icon = col.text[i], col.icon[i]
-        icon:ClearAllPoints()
-        icon:SetSize(L.size, L.size)
-        icon:SetPoint("RIGHT", anchor, point, offset, 0)
-        t:ClearAllPoints()
-        t:SetFont(L.font, L.size, L.flags)
-        t:SetWidth(spec.slots[i])
-        t:SetPoint("RIGHT", icon, "LEFT", -GAP, 0)
-        t:SetText(i == lead and tostring(parts[i]) or string.format("%02d", parts[i]))
-        t:SetTextColor(r, g, b)
-        t:SetShown(i >= lead)
-        icon:SetShown(i >= lead)
-        anchor, point, offset = t, "LEFT", -SEP
-      end
-    end
+    if amounts[c] then DrawMoney(o.cols[c], spec, L, amounts[c], r, g, b) end
   end
 end
 
@@ -258,20 +278,11 @@ end
 -- samples on every line that should line up.
 --   ns.TextLine(tooltip, left, { text, ... }, { { sample, ... }, ... }, lr, lg, lb, { {r,g,b}, ... })
 local function TextLayout(samples)
-  local font, size, flags = GameTooltipText:GetFont()
-  size = math.floor(size + 0.5)
-  if not measure then
-    measure = UIParent:CreateFontString(nil, "OVERLAY")
-    measure:Hide()
-  end
-  measure:SetFont(font, size, flags)
+  local font, size, flags = Font()
   local cols, total = {}, 0
   for c, list in ipairs(samples) do
     local w = 0
-    for _, s in ipairs(list) do
-      measure:SetText(s)
-      w = math.max(w, measure:GetStringWidth())
-    end
+    for _, s in ipairs(list) do w = math.max(w, Width(s)) end
     cols[c] = { width = math.ceil(w) + 1 }
     total = total + cols[c].width + (c > 1 and COLSEP or 0)
   end
@@ -300,8 +311,7 @@ end
 -- label), a number (copper, money columns only) or nil (blank). colors[c] = { r, g, b }.
 --   ns.MixedLine(tooltip, left, spec, values, lr, lg, lb, colors)
 local function MixedLayout(spec)
-  local font, size, flags = GameTooltipText:GetFont()
-  size = math.floor(size + 0.5)
+  local font, size, flags = Font()
   local cols, total = {}, 0
   for c, s in ipairs(spec) do
     if s.text then
@@ -312,29 +322,6 @@ local function MixedLayout(spec)
     total = total + cols[c].width + (c > 1 and COLSEP or 0)
   end
   return { font = font, size = size, flags = flags, cols = cols, total = total }
-end
-
-local function DrawMoney(col, spec, L, copper, r, g, b)
-  copper = math.max(0, math.floor(copper + 0.5))
-  local parts = { math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100 }
-  local lead = parts[1] > 0 and 1 or (parts[2] > 0 and 2 or 3)
-  if lead < spec.first then lead = spec.first end
-  local anchor, point, offset = col.anchor, "RIGHT", 0
-  for i = 3, spec.first, -1 do
-    local t, icon = col.text[i], col.icon[i]
-    icon:ClearAllPoints()
-    icon:SetSize(L.size, L.size)
-    icon:SetPoint("RIGHT", anchor, point, offset, 0)
-    t:ClearAllPoints()
-    t:SetFont(L.font, L.size, L.flags)
-    t:SetWidth(spec.slots[i])
-    t:SetPoint("RIGHT", icon, "LEFT", -GAP, 0)
-    t:SetText(i == lead and tostring(parts[i]) or string.format("%02d", parts[i]))
-    t:SetTextColor(r, g, b)
-    t:SetShown(i >= lead)
-    icon:SetShown(i >= lead)
-    anchor, point, offset = t, "LEFT", -SEP
-  end
 end
 
 function ns.MixedLine(tooltip, left, spec, values, lr, lg, lb, colors)

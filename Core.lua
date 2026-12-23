@@ -14,9 +14,12 @@ function ns.AddModule(m)
 end
 
 -- Settings: TooltipExtrasDB[moduleKey] = { enabled = bool, <option> = bool }. Account-wide.
+-- Every tooltip asks for these, so the defaults are filled once per table, not on each call.
+local filled = {} -- module -> the table its defaults were filled in
 local function ModuleDB(m)
   TooltipExtrasDB = TooltipExtrasDB or {}
   local db = TooltipExtrasDB[m.key]
+  if db and filled[m] == db then return db end
   if type(db) ~= "table" then
     db = {}
     TooltipExtrasDB[m.key] = db
@@ -30,6 +33,7 @@ local function ModuleDB(m)
       elseif o.choices then db[o.key] = o.default else db[o.key] = o.default and true or false end
     end
   end
+  filled[m] = db
   return db
 end
 ns.ModuleDB = ModuleDB
@@ -159,6 +163,7 @@ ns.STANDING_STEPS = STANDING_STEPS
 local REACTION = { Hated = 1, Hostile = 2, Unfriendly = 3, Neutral = 4, Friendly = 5, Honored = 6,
   Revered = 7, Exalted = 8 }
 
+-- 12345 -> "12,345"
 local function Thousands(n)
   if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
   local s = tostring(n)
@@ -167,6 +172,15 @@ local function Thousands(n)
     s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
     if k == 0 then return s end
   end
+end
+ns.Commas = Thousands
+
+-- how many of an item you have, bags and bank together, and the bank's share
+function ns.Owned(id)
+  local get = C_Item and C_Item.GetItemCount or GetItemCount
+  if not get then return 0, 0 end
+  local bags, all = get(id) or 0, get(id, true) or 0
+  return all, math.max(0, all - bags)
 end
 
 function ns.RepHeader(tooltip, name, rep, proj)
@@ -364,12 +378,24 @@ local function ItemIDOf(tooltip, data)
   end
 end
 
+-- The modules with handler `which`, in load order. Handlers are all set while the files load.
+local handlers = {}
+local function Handlers(which)
+  local list = handlers[which]
+  if not list then
+    list = {}
+    for _, m in ipairs(ns.modules) do if m[which] then list[#list + 1] = m end end
+    handlers[which] = list
+  end
+  return list
+end
+
 -- Hands id to every ticked module that has handler `which` ("OnItem" / "OnUnit").
 local function RunModules(tooltip, which, id)
   local added = false
-  for _, m in ipairs(ns.modules) do
+  for _, m in ipairs(Handlers(which)) do
     local db = ModuleDB(m)
-    if db.enabled and m[which] then
+    if db.enabled then
       local ok, err = pcall(m[which], tooltip, id, db)
       if ok and err then added = true end
       if not ok and not m.failed then
