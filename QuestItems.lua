@@ -120,6 +120,8 @@ local function OnQuest(q)
   return GetQuestLogIndexByID and (GetQuestLogIndexByID(q) or 0) > 0
 end
 
+ns.OnQuest = OnQuest
+
 local function QuestName(q)
   local n = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(q)
   return n or QuestField(q, "name") or ("quest " .. q)
@@ -278,7 +280,8 @@ local function Flags(tooltip)
   for i = 2, math.min(tooltip:NumLines() or 0, 6) do
     local fs = _G[name .. "TextLeft" .. i]
     local t = fs and fs:GetText()
-    if t == (ITEM_BIND_QUEST or "Quest Item") then quest = true
+    -- Place() may have joined this module's text to the line already
+    if t and (t:match("^[^\n]*")) == (ITEM_BIND_QUEST or "Quest Item") then quest = true
     elseif t == (ITEM_SOULBOUND or "Soulbound") then bound = true
     elseif t and t:find("^" .. (ITEM_UNIQUE or "Unique")) then unique = true end
   end
@@ -409,6 +412,31 @@ function ns.LogQuestsFor(id)
   return out
 end
 ns.QuestName = QuestName
+
+-- whether quest q is in your log, or not done and one you could take
+function ns.QuestOpen(q)
+  return OnQuest(q) or (not Done(q) and ForMe(q)) or false
+end
+
+-- For RestedXP.lua: the quests item id is for that you could still do, and whether it's a quest
+-- item. Other items (cloth, gems) only list the quests in your log.
+function ns.QuestsForItem(tooltip, id)
+  local out = ns.LogQuestsFor(id)
+  local starts = ItemField(id, "startQuest")
+  if type(starts) ~= "number" or starts <= 0 then starts = nil end
+  local info = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+  local questItem = starts ~= nil or select(6, info(id)) == QUEST_CLASS or (Flags(tooltip))
+  if questItem then
+    local seen = {}
+    for _, q in ipairs(out) do seen[q] = true end
+    local function Add(q)
+      if not seen[q] and ns.QuestOpen(q) then seen[q] = true; out[#out + 1] = q end
+    end
+    for _, q in ipairs(index and index[id] and Sorted(index[id]) or {}) do Add(q) end
+    if starts then Add(starts) end
+  end
+  return out, questItem
+end
 
 MODULE.OnItem = function(tooltip, id, db)
   if db.show == false then return false end

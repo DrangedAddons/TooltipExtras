@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.67.0
+- **RestedXP guides** (Quests): hover a quest item, or a quest in the quest log, to see which RestedXP guides use it. The first line sums it up: Still ahead, Already passed, Not on your route, or Not in any guide. Under it, each guide: the one you're running with the step that uses the quest next ("Turn in, step 45"), guides later on your route, and other sets of guides with how they sit against your level.
+- "Ahead, may be skipped" means the only guides left that use it are below your level, so RestedXP may jump past them.
+- Other items (cloth, murloc eyes) get the lines when a quest in your log wants them or a guide still ahead has you collect them for one.
+- Quest log list: a small mark on each quest. RestedXP logo: still ahead. Grey logo: passed, or only in guides outside your route. Red cross: not in any guide.
+- Works with the built-in guides and the ones you've imported. Needs RestedXP Guides; four options, all on by default.
+
 ## 0.66.1
 - Less work per tooltip, same lines as before. The quest log is read once and reused until it changes (5 seconds at most), where every item tooltip used to read all of it twice.
 - Column widths are measured once and remembered, so tables (Argent Dawn, rep hand-ins, disenchant, Darkmoon, recipes) draw with far less measuring.
