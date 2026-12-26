@@ -66,11 +66,15 @@ local LIBRAMS = {
   [18332] = { { 18329, "+1% haste" } },                  -- Libram of Rapidity
   [18333] = { { 18330, "+8 spell damage and healing" } }, -- Libram of Focus
   [18334] = { { 18331, "+1% dodge" } },                  -- Libram of Protection
+  -- Libram of Binding: no stats. Its arcanum goes on the Ancient Hilt, a step of The Dawn Waker
+  -- secret, whose last step gives the sword Eluvi'tor (Wowhead Forever quest 98685 and guide).
+  [282712] = { { 282707, "binds the Ancient Hilt", note = "binding" } },
 }
+local NOTES = { binding = "Ancient Hilt: The Dawn Waker secret, for the sword Eluvi'tor" }
 
 -- Each arcanum's libram quest hand-ins, from Wowhead's Forever quest pages (2026-12-01):
 -- Mathredis Firestar (Burning Steppes) for the first five, Lorekeeper Lydros (Dire Maul) for
--- the last three. Voracity is one quest for all five of its arcana.
+-- the last four (Binding checked 2026-12-26). Voracity is one quest for all five of its arcana.
 -- { quest name, { { itemID, count, name }, ... } }
 local LIBRAM_HANDINS = {
   rumination = { "Libram of Rumination", { { 11732, 1, "Libram of Rumination" }, { 11754, 1, "Black Diamond" },
@@ -89,15 +93,19 @@ local LIBRAM_HANDINS = {
     { 14344, 4, "Large Brilliant Shard" }, { 12753, 2, "Skin of Shadow" } } },
   protection = { "Libram of Protection", { { 18334, 1, "Libram of Protection" }, { 18335, 1, "Pristine Black Diamond" },
     { 14344, 2, "Large Brilliant Shard" }, { 12735, 1, "Frayed Abomination Stitching" } } },
+  binding = { "Libram of Binding", { { 282712, 1, "Libram of Binding" }, { 18335, 1, "Pristine Black Diamond" },
+    { 14344, 2, "Large Brilliant Shard" }, { 12363, 1, "Arcane Crystal" } } },
 }
 local ARCANUM_QUEST = {
   [11622] = "rumination", [11642] = "constitution", [11643] = "tenacity", [11644] = "resilience",
   [11645] = "voracity", [11646] = "voracity", [11647] = "voracity", [11648] = "voracity", [11649] = "voracity",
   [18329] = "rapidity", [18330] = "focus", [18331] = "protection",
+  [282707] = "binding",
 }
 local LIBRAM_QUEST = {
   [11732] = "rumination", [11733] = "constitution", [11734] = "tenacity", [11736] = "resilience",
   [11737] = "voracity", [18332] = "rapidity", [18333] = "focus", [18334] = "protection",
+  [282712] = "binding",
 }
 
 -- a libram quest's hand-ins, priced like a recipe's reagents
@@ -115,7 +123,7 @@ local MODULE = {
   label = "Quest rewards",
   tip = "On an item that starts a quest, like the Dire Maul class books, Essence of Eranikus and "
     .. "raid boss trophies (Onyxia, Nefarian, Hakkar, Ossirian, C'Thun): what the quest gives you. "
-    .. "On a Dire Maul libram: the arcanum (head or leg enchant) Lorekeeper Lydros gives for it, and what its quest takes, priced. "
+    .. "On a Dire Maul libram: the arcanum Lorekeeper Lydros gives for it (a head or leg enchant; Binding's goes on the Ancient Hilt), and what its quest takes, priced. "
     .. "A single reward also shows as a second tooltip beside it. On an item a quest in your log wants: what you get "
     .. "for turning that quest in, item rewards and the ones you choose from. Linking the reward "
     .. "in chat is set under Chat links.",
@@ -123,7 +131,7 @@ local MODULE = {
     { key = "show", label = "Quest starter items: what the quest gives", default = true },
     { key = "handin", label = "Hand-in items: what the quest gives", default = true },
     { key = "arcana", label = "Librams and arcana: what the libram quest takes, priced", default = true,
-      tip = "On a Dire Maul libram or its arcanum (head or leg enchant): the libram and the items its quest wants, each "
+      tip = "On a Dire Maul libram or its arcanum: the libram and the items its quest wants, each "
         .. "with its auction price, and the total." },
   },
 }
@@ -385,6 +393,7 @@ MODULE.OnItem = function(tooltip, id, db)
   local quest = ARCANUM_QUEST[id]
   if quest then
     if db.arcana == false or not ns.CostList then return false end
+    if NOTES[quest] then tooltip:AddLine(NOTES[quest], 0.6, 0.8, 1) end
     HandInCost(tooltip, quest)
     return true
   end
@@ -403,7 +412,8 @@ MODULE.OnItem = function(tooltip, id, db)
     tooltip:AddLine(#libram > 1 and "Lorekeeper Lydros (Dire Maul) gives, choose one:"
       or "Lorekeeper Lydros (Dire Maul) gives:", 1, 0.82, 0)
     for _, r in ipairs(libram) do
-      tooltip:AddDoubleLine("  " .. Link(r[1]), r[2] .. " (head or legs)", 1, 1, 1, 0.6, 0.8, 1)
+      tooltip:AddDoubleLine("  " .. Link(r[1]), r[2] .. (r.note and "" or " (head or legs)"), 1, 1, 1, 0.6, 0.8, 1)
+      if r.note then tooltip:AddLine("  " .. NOTES[r.note], 0.6, 0.8, 1) end
       linkable[#linkable + 1] = r[1]
     end
     if #libram == 1 then single = libram[1][1] end

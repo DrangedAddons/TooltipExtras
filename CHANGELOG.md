@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.68.0
+- Quest rewards: Libram of Binding shows the Arcanum of Binding that Lorekeeper Lydros gives for it, what it's for (the Ancient Hilt, a step of The Dawn Waker secret), and what the quest takes, priced: the libram, a Pristine Black Diamond, 2 Large Brilliant Shards and an Arcane Crystal. The arcanum shows the same cost list.
+
 ## 0.67.0
 - **RestedXP guides** (Quests): hover a quest item, or a quest in the quest log, to see which RestedXP guides use it. The first line sums it up: Still ahead, Already passed, Not on your route, or Not in any guide. Under it, each guide: the one you're running with the step that uses the quest next ("Turn in, step 45"), guides later on your route, and other sets of guides with how they sit against your level.
 - "Ahead, may be skipped" means the only guides left that use it are below your level, so RestedXP may jump past them.
