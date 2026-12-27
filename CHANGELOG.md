@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.69.0
+- **Recipes: your characters** (Professions): hover a recipe to see which of your characters can use it. Each one with the profession gets a line: Can learn now, Needs skill 265 (has 180), or Knows it. A missing specialization (Armorsmith, Dragonscale Leatherworking) is named too. If nobody has the profession, it says so.
+- Log in to each character once to have it listed; its skills and recipes are saved from then on and updated whenever you play it.
+- /tte chars lists the saved characters, /tte forget <name> removes one. Four options, all on by default.
+
 ## 0.68.0
 - Quest rewards: Libram of Binding shows the Arcanum of Binding that Lorekeeper Lydros gives for it, what it's for (the Ancient Hilt, a step of The Dawn Waker secret), and what the quest takes, priced: the libram, a Pristine Black Diamond, 2 Large Brilliant Shards and an Arcane Crystal. The arcanum shows the same cost list.
 
