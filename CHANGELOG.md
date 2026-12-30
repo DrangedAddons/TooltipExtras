@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.70.0
+- **Un'Goro power crystals** (Quests): hover a Red, Blue, Green or Yellow Power Crystal to see what the crystal pylons make with it. Each line has the other crystal it needs, how many of it are in your bags, and which pylon to go to with its coordinates. Replaces the three plain "Hand in" lines.
+- Crystal Force, Ward, Yield, Charge, Spire and Restore show the two crystals they take and their pylon.
+- If you haven't done Making Sense of It yet, it says so: the pylons don't take crystals before that. New option, on by default.
+
 ## 0.69.0
 - **Recipes: your characters** (Professions): hover a recipe to see which of your characters can use it. Each one with the profession gets a line: Can learn now, Needs skill 265 (has 180), or Knows it. A missing specialization (Armorsmith, Dragonscale Leatherworking) is named too. If nobody has the profession, it says so.
 - Log in to each character once to have it listed; its skills and recipes are saved from then on and updated whenever you play it.

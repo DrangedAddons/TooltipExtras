@@ -302,7 +302,8 @@ end
 
 -- The lines for item id, as { text, r, g, b }, and whether it counts as quest-like.
 -- questLine / bound / unique come from the tooltip (OnItem) or the bag scan (the keep window).
-local function Status(id, questLine, bound, unique)
+-- onTip: for an item tooltip, where Pylons.lua lists the crystal hand-ins itself.
+local function Status(id, questLine, bound, unique, onTip)
   local quests = index and index[id]
   -- Questie stores 0, not nil, for items that start nothing
   local starts = ItemField(id, "startQuest")
@@ -364,7 +365,7 @@ local function Status(id, questLine, bound, unique)
       local shown, n = {}, 0
       for _, q in ipairs(waiting) do
         local qn = QuestName(q)
-        if not shown[qn] and n < 3 then
+        if not shown[qn] and n < 3 and not (onTip and ns.PylonQuest and ns.PylonQuest(q)) then
           shown[qn] = true
           n = n + 1
           local flags = tonumber(QuestField(q, "specialFlags")) or 0
@@ -440,7 +441,8 @@ end
 
 MODULE.OnItem = function(tooltip, id, db)
   if db.show == false then return false end
-  local lines = Status(id, Flags(tooltip))
+  local quest, bound, unique = Flags(tooltip)
+  local lines = Status(id, quest, bound, unique, true)
   if #lines == 0 then return false end
   local parts = {}
   for k, l in ipairs(lines) do
