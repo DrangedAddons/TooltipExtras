@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.71.0
+- **Quest accepted line** (Quests): the quest name on the "Quest accepted" chat line is now a link. Click it to open the quest log on that quest; the quest also flashes in the list. Hover it for the quest's tooltip with your progress. Shift-click puts the quest's link in the chat box.
+- The game doesn't let addons open the quest log in combat: a click there says so, and works after the fight.
+- /tte questlink prints a sample line for a quest in your log, to try it without accepting one. Three options, all on by default.
+
 ## 0.70.0
 - **Un'Goro power crystals** (Quests): hover a Red, Blue, Green or Yellow Power Crystal to see what the crystal pylons make with it. Each line has the other crystal it needs, how many of it are in your bags, and which pylon to go to with its coordinates. Replaces the three plain "Hand in" lines.
 - Crystal Force, Ward, Yield, Charge, Spire and Restore show the two crystals they take and their pylon.

@@ -77,6 +77,12 @@ function ns.IsChatHover(tooltip)
 end
 
 local function OnEnter(frame, link)
+  -- this addon's own links (QuestChat.lua's quest names) have their own switch
+  if ns.AddonLinkEnter and type(link) == "string" and not (issecretvalue and issecretvalue(link))
+    and link:find("^addon:" .. ADDON .. ":") then
+    ns.AddonLinkEnter(frame, link)
+    return
+  end
   if not Enabled() or Chattynator() or type(link) ~= "string" then return end
   local kind = link:match("^(%a+):")
   if not KINDS[kind] then return end
